@@ -1,11 +1,38 @@
 import 'server-only';
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
+import type { JwtPayload } from '@supabase/supabase-js';
+import { getJwks } from './jwks';
 import { service, session } from './supabase';
 
-export const currentUser = cache(async () => {
-  const { data: { user } } = await (await session()).auth.getUser();
-  return user;
+export type SessionUser = {
+  id: string;
+  email?: string;
+};
+
+const currentClaims = cache(async (): Promise<JwtPayload | null> => {
+  const [client, jwks] = await Promise.all([session(), getJwks()]);
+  const { data } = await client.auth.getClaims(undefined, jwks.keys.length ? { jwks } : undefined);
+  return data?.claims ?? null;
+});
+
+function hasAmr(claims: JwtPayload, method: 'oauth' | 'password') {
+  return claims.amr?.some(entry =>
+    (typeof entry === 'string' ? entry : entry.method) === method
+  ) ?? false;
+}
+
+function hasGoogleProvider(claims: JwtPayload) {
+  const meta = claims.app_metadata;
+  if (!meta) return false;
+  if (meta.provider === 'google') return true;
+  return Array.isArray(meta.providers) && meta.providers.includes('google');
+}
+
+export const currentUser = cache(async (): Promise<SessionUser | null> => {
+  const claims = await currentClaims();
+  if (!claims?.sub) return null;
+  return { id: claims.sub, email: claims.email };
 });
 
 export const isAdmin = cache(async (id: string) => {
@@ -20,27 +47,18 @@ export async function adminIdForEmail(email: string) {
   return data as string | null;
 }
 
-const hasMethod = cache(async (id: string, method: 'oauth' | 'password') => {
-  const { data } = await (await session()).auth.getClaims();
-  return data?.claims.sub === id && data.claims.amr?.some(entry =>
-    (typeof entry === 'string' ? entry : entry.method) === method
-  );
+export const requireStudent = cache(async (): Promise<SessionUser> => {
+  const claims = await currentClaims();
+  if (!claims?.sub) redirect('/masuk');
+  if (await isAdmin(claims.sub)) redirect('/admin');
+  if (!hasGoogleProvider(claims) || !hasAmr(claims, 'oauth')) redirect('/masuk');
+  return { id: claims.sub, email: claims.email };
 });
 
-export const requireStudent = cache(async () => {
-  const user = await currentUser();
-  if (!user) redirect('/masuk');
-  const [admin, oauth] = await Promise.all([isAdmin(user.id), hasMethod(user.id, 'oauth')]);
-  if (admin) redirect('/admin');
-  if (!user.identities?.some(identity => identity.provider === 'google') || !oauth) redirect('/masuk');
-  return user;
-});
-
-export const requireAdmin = cache(async () => {
-  const user = await currentUser();
-  if (!user) redirect('/admin/login');
-  const [admin, password] = await Promise.all([isAdmin(user.id), hasMethod(user.id, 'password')]);
-  if (!admin) redirect('/murid');
-  if (!password) redirect('/admin/login');
-  return user;
+export const requireAdmin = cache(async (): Promise<SessionUser> => {
+  const claims = await currentClaims();
+  if (!claims?.sub) redirect('/admin/login');
+  if (!(await isAdmin(claims.sub))) redirect('/murid');
+  if (!hasAmr(claims, 'password')) redirect('/admin/login');
+  return { id: claims.sub, email: claims.email };
 });

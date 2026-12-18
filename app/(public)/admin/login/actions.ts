@@ -3,7 +3,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { adminIdForEmail } from '@/lib/auth';
 import { emailAddress, registrationBuckets } from '@/lib/registration';
 import { service, session } from '@/lib/supabase';
 
@@ -23,12 +22,14 @@ async function identity(form: FormData, action: 'login' | 'request' | 'verify') 
   // Independent ten-minute windows reuse the atomic IP and email counters.
   const key = `${process.env.SUPABASE_SECRET_KEY}:admin:${action}:${Math.floor(Date.now() / 600000)}`;
   const buckets = registrationBuckets(await headers(), process.env.TRUSTED_IP_HEADER, email, key);
-  const { data, error } = await service().rpc('consume_registration_limit', {
-    ...buckets, ...LIMITS[action],
-  });
-  if (error) redirect(`${login}?status=unavailable`);
-  if (data !== true) redirect(`${login}?status=limited`);
-  return { email, id: await adminIdForEmail(email) };
+  const db = service();
+  const [limit, admin] = await Promise.all([
+    db.rpc('consume_registration_limit', { ...buckets, ...LIMITS[action] }),
+    db.rpc('grow_admin_id', { p_email: email }),
+  ]);
+  if (limit.error || admin.error) redirect(`${login}?status=unavailable`);
+  if (limit.data !== true) redirect(`${login}?status=limited`);
+  return { email, id: admin.data as string | null };
 }
 
 export async function signInAdmin(form: FormData) {

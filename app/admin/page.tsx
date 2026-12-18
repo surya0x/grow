@@ -37,16 +37,16 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
   const db = service();
 
   // loadStudents() finalizes expired attempts and is deduplicated with ResultAnalysis via React.cache.
-  const students = await loadStudents();
-  const [recent, published] = await Promise.all([
-    db.from("attempts")
-      .select("id, title, subject, started_at, finished_at, finish_reason, correct_count, phase, question_count", { count: "exact" })
-      .order("started_at", { ascending: false })
-      .order("id", { ascending: false })
-      .range(from, from + PAGE_SIZE - 1)
-      .returns<AttemptEntry[]>(),
+  const [students, published] = await Promise.all([
+    loadStudents(),
     db.from("packages").select("id", { count: "exact", head: true }).eq("published", true),
   ]);
+  const recent = await db.from("attempts")
+    .select("id, title, subject, started_at, finished_at, finish_reason, correct_count, phase, question_count", { count: "exact" })
+    .order("started_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(from, from + PAGE_SIZE - 1)
+    .returns<AttemptEntry[]>();
   if (recent.error?.code === "PGRST103") notFound();
   if (recent.error) throw recent.error;
   if (published.error) throw published.error;

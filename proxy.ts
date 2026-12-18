@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { getJwks } from './lib/jwks';
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -14,7 +15,8 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getClaims();
+  const jwks = await getJwks();
+  await supabase.auth.getClaims(undefined, jwks.keys.length ? { jwks } : undefined);
   response.headers.set('Cache-Control', 'private, no-store');
   return response;
 }

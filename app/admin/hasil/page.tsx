@@ -422,37 +422,29 @@ async function AttemptDetail({
 }) {
   if (!validAttemptId(attemptId)) notFound();
   const db = service();
-  const expiry = await db.rpc("finish_expired");
-  if (expiry.error) throw expiry.error;
 
-  const [outcomeRes, attemptRes, students] = await Promise.all([
-    db.from("attempt_outcomes")
-      .select("id, user_id, cycle_id, phase, title, subject, finished_at, result")
-      .eq("id", attemptId)
-      .not("finished_at", "is", null)
-      .maybeSingle<OutcomeRow>(),
+  const [attemptRes, students] = await Promise.all([
     db.from("attempts")
       .select("id, user_id, cycle_id, phase, title, subject, started_at, finished_at, finish_reason, correct_count, question_count, result")
       .eq("id", attemptId)
+      .not("finished_at", "is", null)
       .maybeSingle<AttemptRow>(),
     loadStudents(),
   ]);
-  if (outcomeRes.error) throw outcomeRes.error;
   if (attemptRes.error) throw attemptRes.error;
-  const outcome = outcomeRes.data;
   const attempt = attemptRes.data;
-  if (!outcome || !attempt || !attempt.finished_at) notFound();
+  if (!attempt || !attempt.finished_at) notFound();
 
   const [cycleRes, otherRes] = await Promise.all([
-    outcome.cycle_id
-      ? db.from("cycles").select("id, name, report_month, subject").eq("id", outcome.cycle_id).maybeSingle<CycleRow>()
+    attempt.cycle_id
+      ? db.from("cycles").select("id, name, report_month, subject").eq("id", attempt.cycle_id).maybeSingle<CycleRow>()
       : null,
-    outcome.cycle_id && outcome.phase
+    attempt.cycle_id && attempt.phase
       ? db.from("attempt_outcomes")
           .select("id, user_id, cycle_id, phase, title, subject, finished_at, result")
-          .eq("user_id", outcome.user_id)
-          .eq("cycle_id", outcome.cycle_id)
-          .eq("phase", outcome.phase === "awal" ? "akhir" : "awal")
+          .eq("user_id", attempt.user_id)
+          .eq("cycle_id", attempt.cycle_id)
+          .eq("phase", attempt.phase === "awal" ? "akhir" : "awal")
           .not("finished_at", "is", null)
           .maybeSingle<OutcomeRow>()
       : null,
@@ -460,13 +452,24 @@ async function AttemptDetail({
   if (cycleRes?.error) throw cycleRes.error;
   if (otherRes?.error) throw otherRes.error;
 
-  const student = students.find((s) => s.id === outcome.user_id);
-  const typedItems: ResultItem[] = (attempt.result ?? outcome.result).map((item, idx) => ({
+  const student = students.find((s) => s.id === attempt.user_id);
+  const detailedItems: DetailedQuestion[] = Array.isArray(attempt.result) ? attempt.result : [];
+  const typedItems: ResultItem[] = detailedItems.map((item, idx) => ({
     topic: item.topic,
     status: item.status,
     type: item.type,
     number: item.number ?? idx + 1,
   }));
+  const outcome = {
+    id: attempt.id,
+    user_id: attempt.user_id,
+    cycle_id: attempt.cycle_id,
+    phase: attempt.phase,
+    title: attempt.title,
+    subject: attempt.subject,
+    finished_at: attempt.finished_at,
+    result: typedItems,
+  };
   const summary = summarize(typedItems);
   const counts = countStatuses(typedItems);
   const topics = topicBreakdown(typedItems, outcome.subject);
@@ -497,7 +500,6 @@ async function AttemptDetail({
     ? `/admin/hasil?bulan=${backUrl.searchParams.get("bulan") ?? currentMonth()}&mapel=${encodeURIComponent(outcome.subject)}&hasil=${other.id}`
     : null;
 
-  const detailedItems: DetailedQuestion[] = Array.isArray(attempt.result) ? attempt.result : [];
   const weakTopicsList = topics.filter((t) => t.review > 0);
 
   return (
