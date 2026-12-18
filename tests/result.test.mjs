@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { PDFDocument } from 'pdf-lib';
 import { analyzeOutcomes, classifyTopicDomain, compareCycle, competencyBreakdown, countStatuses, describeAttempt, domainBreakdown, formatDuration, phaseAggregate, summarize, topicBreakdown, topicHeading, topicReviewLabel } from '../lib/results.ts';
 import { buildReport } from '../lib/report.ts';
+import { buildAdminAttemptReport, buildAdminGroupReport, pdfFilenameSlug } from '../lib/admin-report.ts';
 import { answerStatus } from '../app/murid/tryout/exam-data.ts';
 
 const item = { number: 1, prompt: 'Tentukan nilai x.', options: ['A', 'B'], key: [0], explanation: 'Pembahasan.', value: [0], status: 'correct', type: 'single', topic: 'Aljabar' };
@@ -203,4 +204,61 @@ test('competencyBreakdown maps sub-elements, exact question numbers, and descrip
   const data = groups.find((g) => g.domain === 'Data dan Peluang');
   assert.equal(data?.subelements[0].subelement, 'Data');
   assert.match(data?.subelements[0].analysisText ?? '', /Sudah dikuasai penuh.*no\. 27/);
+});
+
+test('admin PDF reports render valid multi-section PDFs for both individual student and group analysis', async () => {
+  const sampleItems = Array.from({ length: 30 }, (_, idx) => ({
+    number: idx + 1,
+    type: idx < 12 ? 'single' : idx < 21 ? 'multiple' : 'category',
+    topic: ['Pecahan dan persentase', 'Fungsi linear', 'Volume bangun ruang', 'Interpretasi dan perbandingan data'][idx % 4],
+    status: idx % 3 === 0 ? 'correct' : idx % 5 === 0 ? 'empty' : 'wrong',
+  }));
+  const attemptPdfBytes = await buildAdminAttemptReport({
+    studentName: 'Surya DS',
+    studentEmail: 'surya@example.com',
+    cycleName: 'Tryout TKA Desember',
+    attempt: {
+      id: 'att-1',
+      user_id: 'u-1',
+      title: 'Matematika — Paket 01',
+      subject: 'Matematika',
+      phase: 'awal',
+      started_at: '2026-12-18T07:00:00Z',
+      finished_at: '2026-12-18T07:45:00Z',
+      finish_reason: 'manual',
+      result: sampleItems,
+    },
+    comparison: { awal: 33, akhir: 73, change: 40 },
+  });
+  const studentDoc = await PDFDocument.load(attemptPdfBytes);
+  assert.match(studentDoc.getTitle() ?? '', /Surya DS/);
+  assert.ok(studentDoc.getPageCount() >= 2);
+
+  const analysis = analyzeOutcomes([
+    {
+      id: 'att-1',
+      user_id: 'u-1',
+      title: 'Matematika — Paket 01',
+      subject: 'Matematika',
+      phase: 'awal',
+      started_at: '2026-12-18T07:00:00Z',
+      finished_at: '2026-12-18T07:45:00Z',
+      finish_reason: 'manual',
+      result: sampleItems,
+    },
+  ], 'Matematika · Desember 2026');
+  const groupPdfBytes = await buildAdminGroupReport({
+    subject: 'Matematika',
+    monthLabel: 'Desember 2026',
+    phaseLabel: 'Keseluruhan (Awal & Akhir)',
+    participation: { totalRegistered: 1, paired: 0, awalOnly: 1, akhirOnly: 0, neither: 0 },
+    analysis,
+    studentRows: [
+      { name: 'Surya DS', cycleName: 'Tryout TKA Desember', awalLabel: '33 / 100 (10/30)', akhirLabel: 'Belum mulai', changeLabel: '-' },
+    ],
+  });
+  const groupDoc = await PDFDocument.load(groupPdfBytes);
+  assert.match(groupDoc.getTitle() ?? '', /Matematika/);
+  assert.ok(groupDoc.getPageCount() >= 2);
+  assert.equal(pdfFilenameSlug('Surya DS — Kelas 9A!'), 'surya-ds-kelas-9a');
 });

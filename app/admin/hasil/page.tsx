@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  AlertCircle, ArrowLeft, ChartNoAxesCombined, CheckCircle2, ChevronRight, Clock3, FileText, Layers, Lightbulb, SlidersHorizontal, User, Users,
+  AlertCircle, ArrowLeft, ChartNoAxesCombined, CheckCircle2, ChevronRight, Clock3, Download, FileText, Layers, Lightbulb, Printer, SlidersHorizontal, User, Users,
 } from "lucide-react";
 import { validAttemptId } from "@/app/murid/tryout/exam-data";
 import { requireAdmin } from "@/lib/auth";
@@ -522,6 +522,22 @@ async function AttemptDetail({
           </p>
         </div>
         <div className={styles.actions}>
+          <a
+            href={`/admin/hasil/pdf?hasil=${encodeURIComponent(outcome.id)}&mode=cetak`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="button secondary"
+          >
+            <Printer size={15} />
+            Cetak PDF
+          </a>
+          <a
+            href={`/admin/hasil/pdf?hasil=${encodeURIComponent(outcome.id)}`}
+            className="button"
+          >
+            <Download size={15} />
+            Unduh PDF
+          </a>
           {student && (
             <Link href={`/admin/murid?murid=${student.id}`} className="button secondary">
               <User size={15} />
@@ -806,6 +822,24 @@ export default async function Hasil({ searchParams }: { searchParams: Promise<Re
         <div>
           <h1>Hasil Tryout</h1>
           <p className="muted">Lihat hasil Tryout Awal, Tryout Akhir, rincian per topik tiap murid, dan perbandingan kelompok.</p>
+        </div>
+        <div className={styles.actions}>
+          <a
+            href={`/admin/hasil/pdf?bulan=${month}&mapel=${encodeURIComponent(subject)}${tahap === "semua" ? "" : `&tahap=${tahap}`}&mode=cetak`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="button secondary"
+          >
+            <Printer size={15} />
+            Cetak PDF
+          </a>
+          <a
+            href={`/admin/hasil/pdf?bulan=${month}&mapel=${encodeURIComponent(subject)}${tahap === "semua" ? "" : `&tahap=${tahap}`}`}
+            className="button"
+          >
+            <Download size={15} />
+            Unduh PDF
+          </a>
         </div>
       </header>
 
