@@ -1,0 +1,22 @@
+import 'server-only';
+import { requireAdmin } from './auth';
+import { service } from './supabase';
+
+type PhaseState = 'running' | 'done' | null;
+export type Student = {
+  id: string;
+  name: string;
+  email: string;
+  selected: boolean;
+  awal: PhaseState;
+  akhir: PhaseState;
+  completed: number;
+  latest: number | null;
+};
+
+export async function loadStudents(cycleId?: string): Promise<Student[]> {
+  await requireAdmin();
+  const { data, error } = await service().rpc('grow_students', { p_cycle: cycleId ?? null });
+  if (error) throw new Error('Data murid tidak dapat dimuat.');
+  return data;
+}

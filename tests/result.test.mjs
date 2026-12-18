@@ -1,0 +1,206 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { PDFDocument } from 'pdf-lib';
+import { analyzeOutcomes, classifyTopicDomain, compareCycle, competencyBreakdown, countStatuses, describeAttempt, domainBreakdown, formatDuration, phaseAggregate, summarize, topicBreakdown, topicHeading, topicReviewLabel } from '../lib/results.ts';
+import { buildReport } from '../lib/report.ts';
+import { answerStatus } from '../app/murid/tryout/exam-data.ts';
+
+const item = { number: 1, prompt: 'Tentukan nilai x.', options: ['A', 'B'], key: [0], explanation: 'Pembahasan.', value: [0], status: 'correct', type: 'single', topic: 'Aljabar' };
+
+test('topic review counts wrong and blank questions out of each topic total, excluding mastered topics', () => {
+  const summary = summarize([
+    item,
+    { ...item, type: 'category', topic: 'Geometri', status: 'empty' },
+    { ...item, type: 'multiple', topic: 'Aljabar', status: 'wrong' },
+    { ...item, topic: 'Aljabar', status: 'empty' },
+    { ...item, topic: 'Bilangan' },
+  ]);
+  assert.deepEqual(summary.weakTopics, [
+    { name: 'Geometri', review: 1, total: 1 },
+    { name: 'Aljabar', review: 2, total: 3 },
+  ]);
+  assert.match(topicHeading(summary), /^2 topik /);
+  assert.match(topicReviewLabel(summary.weakTopics[1]), /^2 dari 3 soal /);
+  assert.equal(summary.score, 40);
+  assert.equal(answerStatus({ ...item, type: 'category' }, { value: [1, -1], flagged: true }), 'Sebagian');
+});
+
+test('review prioritizes exact fractions before Indonesian topic names even when percentages round to a tie', () => {
+  const group = (topic, total, review) => Array.from({ length: total }, (_, index) => ({
+    topic, status: index < review ? 'wrong' : 'correct',
+  }));
+  const summary = summarize([
+    ...group('Geometri', 6, 2),
+    ...group('Aljabar', 3, 1),
+    ...group('Statistika', 100, 33),
+    ...group('Bilangan', 100, 33),
+  ]);
+  assert.deepEqual(summary.weakTopics.map(({ name }) => name), ['Aljabar', 'Geometri', 'Bilangan', 'Statistika']);
+});
+
+test('only a perfect attempt indicates zero topics; all blanks and missing data have no topic assessment', () => {
+  const perfect = summarize([item]);
+  assert.deepEqual(perfect.weakTopics, []);
+  assert.match(topicHeading(perfect), /^0 topik /);
+  for (const items of [[], [{ ...item, status: 'empty' }]]) {
+    const summary = summarize(items);
+    assert.deepEqual(summary, { score: 0, hasAnswered: false, weakTopics: [] });
+    assert.doesNotMatch(topicHeading(summary), /\d/);
+  }
+});
+
+test('paired scores distinguish fully answered wrong items from unfinished or empty attempts', () => {
+  const wrong = { ...item, status: 'wrong' };
+  const empty = { ...item, status: 'empty' };
+  assert.deepEqual(summarize([wrong]).weakTopics, [{ name: 'Aljabar', review: 1, total: 1 }]);
+  assert.deepEqual(compareCycle([wrong], [empty]), { awal: 0, akhir: null, change: null });
+  assert.deepEqual(compareCycle(undefined, [item]), { awal: null, akhir: 100, change: null });
+  assert.deepEqual(compareCycle([wrong], [item]), { awal: 0, akhir: 100, change: 100 });
+});
+
+test('result produces a parseable multipage PDF when subtopics exceed one page', async () => {
+  const date = '2026-12-10T10:00:00Z';
+  const result = Array.from({ length: 60 }, (_, index) => ({ topic: `Perbandingan dan pengukuran ${index} — α`, status: 'wrong' }));
+  const bytes = await buildReport({ id: 'test', title: 'Matematika — Paket 01', subject: 'Matematika', phase: null, finished_at: date, result });
+  const document = await PDFDocument.load(bytes);
+  assert.equal(document.getTitle(), 'Laporan Hasil Tryout | Grow TKA SMP');
+  assert.ok(document.getPageCount() > 1);
+});
+
+test('topicBreakdown and phaseAggregate summarize single-phase Awal or Akhir attempts cleanly', () => {
+  const attemptA = [
+    { topic: 'Aljabar', status: 'correct' },
+    { topic: 'Aljabar', status: 'wrong' },
+    { topic: 'Bilangan', status: 'correct' },
+    { topic: 'Geometri', status: 'empty' },
+  ];
+  const attemptEmpty = [{ topic: 'Aljabar', status: 'empty' }];
+  assert.deepEqual(countStatuses(attemptA), { correct: 2, wrong: 1, empty: 1, total: 4, hasAnswered: true });
+  const breakdown = topicBreakdown(attemptA);
+  assert.deepEqual(breakdown.map((t) => [t.name, t.correct, t.review, t.total]), [
+    ['Geometri', 0, 1, 1],
+    ['Aljabar', 1, 1, 2],
+    ['Bilangan', 1, 0, 1],
+  ]);
+  const agg = phaseAggregate([attemptA, attemptEmpty]);
+  assert.ok(agg);
+  assert.equal(agg.count, 1);
+  assert.equal(agg.average, 50);
+  assert.equal(agg.topics.find((t) => t.topic === 'Bilangan')?.accuracy, 100);
+  assert.equal(phaseAggregate([attemptEmpty]), null);
+});
+
+test('analyzeOutcomes computes KPIs, score distribution, weakest/strongest topics, and student attention list', () => {
+  const analysis = analyzeOutcomes([
+    {
+      id: 'a1', user_id: 'u1', title: 'Paket 01', subject: 'Matematika', phase: 'awal',
+      finished_at: '2026-12-17T06:00:00Z',
+      result: [
+        { topic: 'Bilangan', status: 'correct' },
+        { topic: 'Aljabar', status: 'wrong' },
+        { topic: 'Aljabar', status: 'empty' },
+        { topic: 'Geometri', status: 'wrong' },
+      ],
+    },
+    {
+      id: 'a2', user_id: 'u2', title: 'Paket 02', subject: 'Matematika', phase: 'akhir',
+      finished_at: '2026-12-18T06:00:00Z',
+      result: [
+        { topic: 'Bilangan', status: 'correct' },
+        { topic: 'Aljabar', status: 'correct' },
+        { topic: 'Aljabar', status: 'correct' },
+        { topic: 'Geometri', status: 'correct' },
+      ],
+    },
+  ]);
+  assert.ok(analysis);
+  assert.equal(analysis.totalAttempts, 2);
+  assert.equal(analysis.uniqueStudents, 2);
+  assert.equal(analysis.average, 63);
+  assert.equal(analysis.lowest, 25);
+  assert.equal(analysis.highest, 100);
+  assert.equal(analysis.awalAverage, 25);
+  assert.equal(analysis.akhirAverage, 100);
+  assert.equal(analysis.buckets.find((b) => b.key === 'high')?.count, 1);
+  assert.equal(analysis.buckets.find((b) => b.key === 'low')?.count, 1);
+  assert.equal(analysis.weakestTopics[0].topic, 'Aljabar');
+  assert.equal(analysis.strongestTopics[0].topic, 'Bilangan');
+  assert.equal(analysis.needsAttention[0].user_id, 'u1');
+});
+
+test('descriptive analysis produces duration, per-format stats, and Indonesian findings/recommendations', () => {
+  assert.equal(formatDuration(285), '4 menit 45 detik');
+  assert.equal(formatDuration(3660), '1 jam 1 menit');
+  const sample = {
+    id: 'a1', user_id: 'u1', title: 'Matematika — Paket 01', subject: 'Matematika', phase: 'awal',
+    started_at: '2026-12-17T06:12:23Z', finished_at: '2026-12-17T06:17:08Z', finish_reason: 'manual',
+    result: [
+      { topic: 'Bilangan', status: 'correct', type: 'single' },
+      { topic: 'Fungsi linear', status: 'wrong', type: 'multiple' },
+      { topic: 'Fungsi linear', status: 'wrong', type: 'multiple' },
+      { topic: 'Geometri', status: 'wrong', type: 'category' },
+    ],
+  };
+  const overall = analyzeOutcomes([sample], 'Keseluruhan hasil tryout');
+  assert.ok(overall);
+  assert.equal(overall.averageDurationSeconds, 285);
+  const multipleStat = overall.formatStats.find((f) => f.type === 'multiple');
+  assert.equal(multipleStat?.accuracy, 0);
+  assert.equal(multipleStat?.correct, 0);
+  assert.equal(multipleStat?.wrong, 2);
+  assert.equal(multipleStat?.empty, 0);
+  assert.match(overall.narrative.headline, /Keseluruhan hasil tryout.*25 \/ 100/);
+  assert.ok(overall.narrative.findings.some((l) => l.includes('4 menit 45 detik')));
+  assert.ok(overall.narrative.recommendations.some((l) => l.includes('Fungsi linear')));
+
+  const detail = describeAttempt(sample, 'Surya DS', null);
+  assert.equal(detail.durationSeconds, 285);
+  assert.match(detail.narrative.headline, /Surya DS.*25 \/ 100/);
+  assert.ok(detail.narrative.findings.some((l) => l.includes('PG Kompleks / MCMA')));
+});
+
+test('domainBreakdown groups SMP Matematika sub-materi into Bilangan, Aljabar, Geometri dan Pengukuran, and Data dan Peluang', () => {
+  assert.equal(classifyTopicDomain('Pecahan dan persentase', 'Matematika'), 'Bilangan');
+  assert.equal(classifyTopicDomain('Fungsi linear', 'Matematika'), 'Aljabar');
+  assert.equal(classifyTopicDomain('Volume bangun ruang', 'Matematika'), 'Geometri dan Pengukuran');
+  assert.equal(classifyTopicDomain('Interpretasi dan perbandingan data', 'Matematika'), 'Data dan Peluang');
+
+  const domains = domainBreakdown([
+    { topic: 'Pecahan dan persentase', status: 'wrong' },
+    { topic: 'Kelipatan persekutuan terkecil', status: 'correct' },
+    { topic: 'Fungsi linear', status: 'wrong' },
+    { topic: 'Teorema Pythagoras', status: 'correct' },
+    { topic: 'Interpretasi dan perbandingan data', status: 'wrong' },
+  ], 'Matematika');
+  assert.deepEqual(domains.map((d) => [d.domain, d.correct, d.total, d.subtopics.length]), [
+    ['Bilangan', 1, 2, 2],
+    ['Aljabar', 0, 1, 1],
+    ['Geometri dan Pengukuran', 1, 1, 1],
+    ['Data dan Peluang', 0, 1, 1],
+  ]);
+});
+
+test('competencyBreakdown maps sub-elements, exact question numbers, and descriptive Indonesian analysis', () => {
+  const groups = competencyBreakdown([
+    { number: 1, topic: 'Pecahan dan persentase', status: 'wrong' },
+    { number: 2, topic: 'Pecahan dan persentase', status: 'wrong' },
+    { number: 13, topic: 'Kelipatan persekutuan terkecil', status: 'correct' },
+    { number: 7, topic: 'Fungsi linear', status: 'wrong' },
+    { number: 27, topic: 'Interpretasi dan perbandingan data', status: 'correct' },
+  ], 'Matematika');
+
+  const bilangan = groups.find((g) => g.domain === 'Bilangan');
+  assert.ok(bilangan);
+  assert.equal(bilangan.subelements[0].subelement, 'Bilangan Real');
+  assert.deepEqual(bilangan.subelements[0].questionNumbers, [1, 2, 13]);
+  assert.match(bilangan.subelements[0].analysisText, /no\. 13/);
+  assert.match(bilangan.subelements[0].analysisText, /no\. 1, 2/);
+
+  const aljabar = groups.find((g) => g.domain === 'Aljabar');
+  assert.equal(aljabar?.subelements[0].subelement, 'Fungsi');
+  assert.match(aljabar?.subelements[0].analysisText ?? '', /Belum dikuasai.*no\. 7/);
+
+  const data = groups.find((g) => g.domain === 'Data dan Peluang');
+  assert.equal(data?.subelements[0].subelement, 'Data');
+  assert.match(data?.subelements[0].analysisText ?? '', /Sudah dikuasai penuh.*no\. 27/);
+});

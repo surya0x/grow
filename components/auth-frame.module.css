@@ -1,0 +1,19 @@
+.scene {
+  min-height:100svh;
+  background:url('/sky.svg') center bottom / max(900px,100%) auto no-repeat,
+    radial-gradient(ellipse at 28% 14%,#fff,transparent 70%),linear-gradient(160deg,#edfaff,#c6ebff 72%,#81cfff);
+  padding:16px 0 0;
+}
+.scene :global(.glass-bar) {border-radius:22px!important;border:1px solid white;box-shadow:0 6px 32px #1153860d,0 0 0 1px #1a649115}
+.scene nav,.scene nav a:last-child {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.scene nav {padding:10px 22px;letter-spacing:-.035em}
+.scene nav a:last-child {text-decoration:none;font-weight:650;font-size:14px;letter-spacing:0}
+.center {display:grid;place-items:center;padding:44px 20px max(160px,17vw);min-height:calc(100svh - 88px)}
+.center section {width:min(100%,460px);padding:clamp(24px,4vw,40px);border-radius:24px;background:#fffffff7;box-shadow:0 0 0 7px #ffffff70,0 0 0 8px #ffffff9c,0 24px 60px -16px #145f9840;gap:14px;font-size:15px;line-height:1.65}
+.center h1 {font-size:clamp(29px,4vw,36px);line-height:1.13;letter-spacing:-.055em}
+.center form {margin:10px 0 4px}
+.center label {display:grid;gap:6px;font-weight:650;font-size:14px}
+.center input {width:100%;min-width:0;padding:11px 14px;border:1px solid #becfdd;border-radius:11px;font-size:16px;font-weight:500;color:var(--ink)}
+.center button {height:50px;font-weight:650;box-shadow:0 3px 8px #123f6310}
+.center section>a {text-align:center;font-size:13px;color:#30597e;font-weight:600}
+@media(max-width:600px){.scene nav{padding:10px 13px}.scene header{width:calc(100% - 20px)}.scene{padding-top:10px;background-position:30% bottom,center,center}.center{padding-block:40px 200px}}

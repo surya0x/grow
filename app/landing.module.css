@@ -1,0 +1,72 @@
+.landing {background:white;--accent:#086cb6}
+.header {position:sticky;top:16px;z-index:5;height:0}
+.header :global(.glass-bar) {border:1px solid white;border-radius:22px!important;box-shadow:0 6px 32px #1153860d,0 0 0 1px #1a649115}
+.header nav,.actions,.footer,.bar,.check {display:flex;align-items:center;gap:24px}
+.header nav {padding:10px 14px 10px 22px;font-size:14px;font-weight:650}
+.header a:first-child {margin-right:auto;font-size:16px;letter-spacing:-.04em}
+.header a,.actions a {text-decoration:none}
+.header a:not(:global(.button)):hover,.actions a:last-child:hover {color:var(--accent)}
+.landing :global(.button) {font-weight:650;border-radius:13px;padding-inline:22px}
+.sky {background:url('/sky.svg') center bottom / 100% auto no-repeat,radial-gradient(ellipse at 22% 35%,white,transparent 65%),linear-gradient(155deg,#edf9ff,#e6f6ff 45%,#95d8ff)}
+.hero {min-height:max(780px,100svh);display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:5%;padding:130px 0 max(155px,13vw)}
+.copy h1 {font-size:clamp(54px,6.5vw,90px);letter-spacing:-.068em;line-height:1.06;margin:20px 0 34px;font-weight:790}
+.copy h1 span {position:relative;color:var(--accent);white-space:nowrap}
+.copy h1 svg {position:absolute;width:97%;bottom:-12%;left:0;fill:#4ab9f4}
+.copy p:last-of-type {font-size:clamp(16px,1.4vw,19px);max-width:43ch;line-height:1.7;color:#425e76}
+.actions {margin-top:30px;font-size:15px;font-weight:660}
+.actions a {display:inline-flex;align-items:center;gap:10px;min-height:50px}
+.actions a:first-child {box-shadow:0 6px 16px #07356920}
+.paper {position:relative;background:white;border-radius:24px;padding:26px;box-shadow:0 0 0 8px #ffffff60,0 0 0 9px #ffffff9c,0 26px 64px -18px #145f9852}
+.bar,.check {justify-content:space-between;gap:10px;font-size:13px;color:var(--muted)}
+.bar {padding-bottom:17px;border-bottom:1px solid var(--line)}
+.bar strong {display:flex;align-items:center;gap:8px;color:var(--accent)}
+.paper fieldset {padding:0;border:0;margin:20px 0;min-width:0}
+.paper legend {padding:0;font-weight:680;font-size:17px;letter-spacing:-.02em}
+.figure {display:block;width:100%;height:148px;margin:16px 0;border-radius:12px;background:radial-gradient(#cfe2f2 .9px,transparent 1px) center / 14px 14px,#f5faff;font-weight:650;font-size:14px;fill:var(--navy)}
+.answers {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.answers label {display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:11px;padding:11px 14px;font-size:14px;font-weight:600;cursor:pointer}
+.answers label:hover,.answers label:has(:checked) {background:#eff9ff;border-color:#52adea}
+.answers input {accent-color:var(--accent);width:17px;height:17px;margin:0}
+.check button {flex:none;border:0;background:var(--accent);color:white;border-radius:10px;min-height:42px;padding:0 15px;font-weight:650}
+.check button:not(:disabled):hover {background:var(--navy)}
+.check output {font-weight:600}
+.steps {display:grid;grid-template-columns:1.1fr 1fr;gap:5%;padding:100px 0 130px;scroll-margin-top:40px}
+.steps h2 {margin-top:18px;font-size:clamp(34px,4vw,55px);letter-spacing:-.055em}
+.steps ol {padding:0;margin:0;list-style:none}
+.steps li {display:flex;gap:20px}
+.steps li+li {margin-top:28px;padding-top:28px;border-top:1px solid var(--line)}
+.steps li span {font-weight:700;color:var(--accent)}
+.steps li p {margin-top:8px;color:var(--muted);line-height:1.7}
+.footer {justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:13px}
+@media(max-width:850px){
+  .hero,.steps {grid-template-columns:1fr;max-width:550px;gap:48px}
+  .hero {padding:140px 0 190px}
+  .sky {background-size:800px auto,cover,cover;background-position:20% bottom,center,center}
+  .copy h1 {font-size:clamp(48px,12vw,74px)}
+  .steps {padding:68px 0}
+}
+@media(max-width:600px){
+  .guide {display:none}
+  .header {top:10px;width:calc(100% - 20px)}
+  .header nav {padding:7px 9px;gap:12px;font-size:13px}
+  .header a:first-child {font-size:13px}
+  .header :global(.button) {padding:8px 13px;min-height:40px}
+  .hero {padding-top:118px}
+  .paper {padding:17px;border-radius:18px}
+  .paper legend {font-size:15px}
+  .bar,.check {font-size:12px}
+  .answers label {padding:10px}
+  .actions {gap:16px;font-size:14px}
+  .footer {gap:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .copy,.paper {animation:arrive .52s ease-out both}
+  .paper {animation-delay:.1s}
+  .actions svg,.answers label,.check button {transition:transform .18s ease,background-color .18s ease,border-color .18s ease}
+  .actions a:first-child:hover svg {transform:translateX(3px)}
+  .actions a:last-child:hover svg {transform:translateY(3px)}
+  @supports(animation-timeline:view()){
+    .steps li {animation:arrive linear both;animation-timeline:view();animation-range:entry 0% entry 90%}
+  }
+  @keyframes arrive {from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+}

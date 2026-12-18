@@ -1,0 +1,69 @@
+'use server';
+
+import { createClient } from '@supabase/supabase-js';
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { adminIdForEmail } from '@/lib/auth';
+import { emailAddress, registrationBuckets } from '@/lib/registration';
+import { service, session } from '@/lib/supabase';
+
+const login = '/admin/login';
+const setup = '/admin/login?mode=password';
+const verify = '/admin/login?mode=verify';
+
+async function identity(form: FormData, action: 'login' | 'request' | 'verify') {
+  const email = emailAddress(form.get('email'));
+  if (!email) redirect(`${login}?status=invalid`);
+  // Independent ten-minute windows reuse the atomic IP and email counters.
+  const key = `${process.env.SUPABASE_SECRET_KEY}:admin:${action}:${Math.floor(Date.now() / 600000)}`;
+  const buckets = registrationBuckets(await headers(), process.env.TRUSTED_IP_HEADER, email, key);
+  const { data, error } = await service().rpc('consume_registration_limit', buckets);
+  if (error) redirect(`${login}?status=unavailable`);
+  if (data !== true) redirect(`${login}?status=limited`);
+  return { email, id: await adminIdForEmail(email) };
+}
+
+export async function signInAdmin(form: FormData) {
+  const { email, id } = await identity(form, 'login');
+  const password = form.get('password');
+  if (!id || typeof password !== 'string' || !password || password.length > 128) redirect(`${login}?status=invalid`);
+  const { data, error } = await (await session()).auth.signInWithPassword({ email, password });
+  if (error && (error.status ?? 500) >= 500) redirect(`${login}?status=unavailable`);
+  if (error || data.user?.id !== id) redirect(`${login}?status=invalid`);
+  redirect('/admin');
+}
+
+// Never write a recovery session into the browser's login cookies.
+function recoveryClient() {
+  return createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+}
+
+export async function requestPassword(form: FormData) {
+  const { email, id } = await identity(form, 'request');
+  if (id) {
+    const { error } = await recoveryClient().auth.resetPasswordForEmail(email);
+    if (error && (error.status ?? 500) >= 500) redirect(`${login}?status=unavailable`);
+    if (error) console.error('Admin recovery:', error.code ?? error.status);
+  }
+  redirect(verify);
+}
+
+export async function savePassword(form: FormData) {
+  const password = form.get('password');
+  const token = form.get('code');
+  if (typeof password !== 'string' || password.trim().length < 12 || password.length > 128 || password !== form.get('confirm')) {
+    redirect(`${verify}&status=password`);
+  }
+  const { email, id } = await identity(form, 'verify');
+  if (!id || typeof token !== 'string' || !/^\d{6}$/.test(token)) redirect(`${verify}&status=code`);
+  const { auth } = recoveryClient();
+  const { data, error } = await auth.verifyOtp({ email, token, type: 'recovery' });
+  if (error && (error.status ?? 500) >= 500) redirect(`${login}?status=unavailable`);
+  if (error || data.user?.id !== id || !data.session) redirect(`${verify}&status=code`);
+  const result = await auth.updateUser({ password });
+  await auth.signOut({ scope: result.error ? 'local' : 'global' });
+  if (result.error) redirect(`${setup}&status=failed`);
+  redirect(`${login}?status=saved`);
+}
