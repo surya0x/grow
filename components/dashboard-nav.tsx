@@ -8,11 +8,11 @@ import { Brand } from './brand';
 import { GlassBar } from './glass-bar';
 
 const pages = [
-  ['/admin', 'Ringkasan', LayoutDashboard],
-  ['/admin/murid', 'Data murid', Users],
-  ['/admin/jadwal', 'Jadwal tryout', CalendarDays],
-  ['/admin/paket', 'Paket soal', Layers],
-  ['/admin/hasil', 'Hasil murid', ChartNoAxesCombined],
+  ['/admin', 'Ringkasan', 'Ringkasan', LayoutDashboard],
+  ['/admin/murid', 'Data murid', 'Murid', Users],
+  ['/admin/jadwal', 'Jadwal tryout', 'Jadwal', CalendarDays],
+  ['/admin/paket', 'Paket soal', 'Paket', Layers],
+  ['/admin/hasil', 'Hasil murid', 'Hasil', ChartNoAxesCombined],
 ] as const;
 
 export function DashboardNav({ admin = false }: { admin?: boolean }) {
@@ -31,8 +31,10 @@ export function DashboardNav({ admin = false }: { admin?: boolean }) {
       <Brand />
       <p className="rail-section">Tryout TKA SMP</p>
       <nav aria-label="Navigasi admin">
-        {pages.map(([href, label, Icon]) => <Link key={href} href={href} aria-current={path === href ? 'page' : undefined}>
-          <Icon size={16}/>{label}
+        {pages.map(([href, label, shortLabel, Icon]) => <Link key={href} href={href} aria-current={path === href ? 'page' : undefined}>
+          <Icon size={16}/>
+          <span className="nav-label-full">{label}</span>
+          <span className="nav-label-short" aria-hidden="true">{shortLabel}</span>
         </Link>)}
       </nav>
       <footer>

@@ -94,7 +94,7 @@ export default async function Paket({ searchParams }: { searchParams: Promise<Re
           </div>
         ) : (
           <div className="table-wrap" role="region" aria-label="Daftar paket terbit" tabIndex={0}>
-            <table className={styles.resultsTable}>
+            <table className={`${styles.resultsTable} responsive-table`}>
               <thead>
                 <tr>
                   <th scope="col">Paket</th>
@@ -110,13 +110,13 @@ export default async function Paket({ searchParams }: { searchParams: Promise<Re
                       <div>{row.title}</div>
                       <code className={styles.monoId}>{row.id}</code>
                     </th>
-                    <td>
+                    <td data-label="Mata pelajaran">
                       <span className={`${styles.chip} ${styles.chipBlue}`}>{row.subject}</span>
                     </td>
-                    <td>
+                    <td data-label="Soal">
                       <span className={styles.metaRow}><FileText size={14} />{row.question_count} soal</span>
                     </td>
-                    <td>
+                    <td data-label="Durasi">
                       <span className={styles.metaRow}><Clock3 size={14} />{row.duration_minutes} menit</span>
                     </td>
                   </tr>

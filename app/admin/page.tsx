@@ -76,18 +76,18 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
           <Link href="/admin/jadwal">Lihat jadwal tryout</Link>
         </div> : (
           <div className="table-wrap">
-            <table>
+            <table className="responsive-table">
               <thead><tr><th scope="col">Mulai</th><th scope="col">Selesai</th><th scope="col">Mata pelajaran</th><th scope="col">Paket</th><th scope="col">Tahap</th><th scope="col">Status</th><th scope="col">Skor latihan</th></tr></thead>
               <tbody>
                 {recent.data.map((attempt) => (
                   <tr key={attempt.id}>
-                    <td>{dateLabel(attempt.started_at)}</td>
-                    <td>{attempt.finished_at ? dateLabel(attempt.finished_at) : "—"}</td>
-                    <td>{attempt.subject}</td>
-                    <td>{attempt.title}</td>
-                    <td>{attempt.phase === "awal" ? "Awal" : attempt.phase === "akhir" ? "Akhir" : "—"}</td>
-                    <td>{attempt.finish_reason === "expired" ? "Waktu habis" : attempt.finished_at ? "Dikumpulkan" : "Berlangsung"}</td>
-                    <td>
+                    <td data-label="Mulai">{dateLabel(attempt.started_at)}</td>
+                    <td data-label="Selesai">{attempt.finished_at ? dateLabel(attempt.finished_at) : "—"}</td>
+                    <td data-label="Mata pelajaran">{attempt.subject}</td>
+                    <td data-label="Paket">{attempt.title}</td>
+                    <td data-label="Tahap">{attempt.phase === "awal" ? "Awal" : attempt.phase === "akhir" ? "Akhir" : "—"}</td>
+                    <td data-label="Status">{attempt.finish_reason === "expired" ? "Waktu habis" : attempt.finished_at ? "Dikumpulkan" : "Berlangsung"}</td>
+                    <td data-label="Skor latihan">
                       {attempt.correct_count === null ? "—" : (
                         <Link className="table-score-link" href={`/admin/hasil?mapel=${encodeURIComponent(attempt.subject)}&hasil=${attempt.id}`}>
                           {score({ correct: attempt.correct_count, total: attempt.question_count })} / 100

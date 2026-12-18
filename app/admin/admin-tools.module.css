@@ -138,22 +138,26 @@
 .previewPill svg{flex:none}
 
 /* Accordion / Details */
-.accordion{border:1px solid var(--line);border-radius:10px;background:var(--page);overflow:hidden}
+.accordion{
+  border:1px solid var(--line);border-radius:14px;background:white;overflow:hidden;
+  box-shadow:0 1px 2px rgba(15,23,42,.03);
+}
 .accordion summary{
   list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;
-  padding:11px 14px;cursor:pointer;font-size:13.5px;font-weight:620;color:var(--ink);
-  user-select:none;
+  padding:14px 16px;cursor:pointer;font-size:13.5px;font-weight:650;color:var(--ink);
+  user-select:none;transition:background-color 140ms ease;
 }
 .accordion summary::-webkit-details-marker{display:none}
-.accordion summary:hover{background:#f1f4f9}
-.accordionSummaryLabel{display:inline-flex;align-items:center;gap:8px}
-.accordionSummaryLabel svg{color:var(--blue)}
-.accordionChevron{color:var(--muted);transition:transform 160ms ease}
+.accordion summary:hover{background:#f8fafd}
+.accordionSummaryLabel{display:inline-flex;align-items:center;gap:9px;min-width:0}
+.accordionSummaryLabel svg{color:var(--blue);flex:none}
+.accordionChevron{color:var(--muted);transition:transform 160ms ease;flex:none}
 .accordion[open] .accordionChevron{transform:rotate(180deg)}
 .accordionBody{
-  padding:14px;border-top:1px solid var(--line);background:white;
-  display:grid;gap:12px;font-size:13px;color:var(--ink);
+  padding:16px;border-top:1px solid var(--line);background:#fbfcfe;
+  display:grid;gap:14px;font-size:13px;color:var(--ink);min-width:0;
 }
+.accordionBody > section{box-shadow:none !important}
 .ruleGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
 .ruleGrid li{padding:10px 11px;border-radius:8px;border:1px solid var(--line);background:var(--page);display:grid;gap:4px;font-size:12.5px}
 .ruleGrid code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;font-weight:700;color:var(--blue)}
@@ -561,3 +565,42 @@
 .compScore{display:grid;gap:6px}
 .compScore strong{font-size:16px;font-weight:760;color:var(--ink)}
 .compScore small{font-size:11.5px;line-height:1.35}
+
+/* Responsive Competency Cards on Mobile/Tablet (zero horizontal scroll!) */
+@media(max-width:860px){
+  .domainCard :global(.table-wrap){
+    border:0;border-radius:0;overflow:visible;
+  }
+  .competencyTable,
+  .competencyTable tbody{
+    display:grid;width:100%;
+  }
+  .competencyTable thead{display:none}
+  .competencyTable tr{
+    display:grid;gap:12px;padding:14px;border-bottom:1px solid var(--line);
+  }
+  .competencyTable tr:last-child{border-bottom:0}
+  .competencyTable tr:hover{background:transparent !important}
+  .competencyTable th,
+  .competencyTable td{
+    display:block;width:100% !important;min-width:0 !important;
+    padding:0 !important;border:0 !important;text-align:left !important;
+  }
+  .competencyTable td[data-label]::before{
+    content:attr(data-label);
+    display:block;font-size:11px;font-weight:700;text-transform:uppercase;
+    letter-spacing:.045em;color:var(--muted);margin-bottom:6px;
+  }
+}
+
+@media(max-width:640px){
+  .inline{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch}
+  .inline .field{flex:none;width:100%}
+  .inline > button{width:100%}
+  .segmented{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .segmented button,.segmented label,.segLink{
+    justify-content:center;padding:8px 6px;font-size:12px;white-space:nowrap;text-align:center;
+  }
+  .resultCell{justify-items:end}
+  .accordionBody{padding:12px}
+}

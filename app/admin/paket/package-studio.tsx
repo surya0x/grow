@@ -301,7 +301,7 @@ export function PackageStudio({
           </button>
           <button type="button" role="tab" aria-selected={tab === "json"} onClick={() => setTab("json")}>
             <Code2 size={15} />
-            JSON (Lanjutan)
+            JSON
           </button>
         </div>
         <span className={styles.chip}>30 soal · 3 bentuk</span>

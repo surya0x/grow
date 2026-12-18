@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  AlertCircle, ArrowLeft, ChartNoAxesCombined, CheckCircle2, ChevronRight, Clock3, Download, FileText, Layers, Lightbulb, Printer, SlidersHorizontal, User, Users,
+  AlertCircle, ArrowLeft, ChartNoAxesCombined, CheckCircle2, ChevronDown, ChevronRight, Clock3, Download, FileText, Layers, Lightbulb, Printer, SlidersHorizontal, User, Users,
 } from "lucide-react";
 import { validAttemptId } from "@/app/murid/tryout/exam-data";
 import { requireAdmin } from "@/lib/auth";
@@ -99,17 +99,17 @@ function ProgressCharts({ awal, akhir, topics }: { awal: number; akhir: number; 
         )}
 
         <div className="table-wrap" role="region" aria-label="Tabel hasil pasangan" tabIndex={0}>
-          <table className={styles.resultsTable}>
+          <table className={`${styles.resultsTable} responsive-table`}>
             <caption>Perbandingan Awal dan Akhir untuk murid yang sama</caption>
             <thead><tr><th scope="col">Cakupan</th><th scope="col">Awal</th><th scope="col">Akhir</th><th scope="col">Soal per fase</th></tr></thead>
             <tbody>
-              <tr><th scope="row">Rata-rata skor</th><td>{pct(awal)}</td><td>{pct(akhir)}</td><td>—</td></tr>
+              <tr><th scope="row">Rata-rata skor</th><td data-label="Awal">{pct(awal)}</td><td data-label="Akhir">{pct(akhir)}</td><td data-label="Soal per fase">—</td></tr>
               {topics.map((topic) => (
                 <tr key={topic.topic}>
                   <th scope="row">{topic.topic}</th>
-                  <td>{pct(topic.awal)}<br /><small className="muted">{number.format(topic.awal_correct)} benar</small></td>
-                  <td>{pct(topic.akhir)}<br /><small className="muted">{number.format(topic.akhir_correct)} benar</small></td>
-                  <td>{number.format(topic.total)}</td>
+                  <td data-label="Awal">{pct(topic.awal)} ({number.format(topic.awal_correct)} benar)</td>
+                  <td data-label="Akhir">{pct(topic.akhir)} ({number.format(topic.akhir_correct)} benar)</td>
+                  <td data-label="Soal per fase">{number.format(topic.total)}</td>
                 </tr>
               ))}
             </tbody>
@@ -326,7 +326,7 @@ function CompetencySection({
                               ))}
                             </ul>
                           </th>
-                          <td className={styles.compCol}>
+                          <td className={styles.compCol} data-label="Kompetensi & Analisis">
                             <p className={styles.compSpec}>{sub.competency}</p>
                             <p
                               className={styles.compAnalysis}
@@ -335,7 +335,7 @@ function CompetencySection({
                               {sub.analysisText}
                             </p>
                           </td>
-                          <td className={styles.numCol}>
+                          <td className={styles.numCol} data-label="Nomor Soal">
                             <div className={styles.miniDots}>
                               {perStudent
                                 ? sub.questions.map((q) => (
@@ -354,7 +354,7 @@ function CompetencySection({
                                   ))}
                             </div>
                           </td>
-                          <td className={styles.scoreCol}>
+                          <td className={styles.scoreCol} data-label="Capaian">
                             <div className={styles.compScore}>
                               <strong>{pct(sub.accuracy)}</strong>
                               <div className={styles.splitBar} aria-hidden="true">
@@ -879,38 +879,22 @@ export default async function Hasil({ searchParams }: { searchParams: Promise<Re
               <div><dt>Hanya Akhir</dt><dd>{number.format(data.akhir_only)}</dd></div>
               <div><dt>Belum ada hasil sah</dt><dd>{number.format(data.neither)}</dd></div>
             </dl>
-            <p className="muted">
-              Hasil dihitung jika tryout resmi selesai dan sedikitnya satu soal terjawab lengkap. Klik skor murid di bawah untuk melihat rincian benar/salah per materi.
-            </p>
           </section>
 
-          {overallAnalysis && (
-            <>
-              <DescriptiveCard
-                title={`Analisis deskriptif (${tahap === "semua" ? "Keseluruhan" : PHASE_LABELS[tahap]})`}
-                narrative={overallAnalysis.narrative}
-                durationSeconds={overallAnalysis.averageDurationSeconds}
-                formatStats={overallAnalysis.formatStats}
-              />
-              {overallAnalysis.competencies.length > 0 && (
-                <CompetencySection
-                  title={`Pemetaan & analisis kompetensi (${tahap === "semua" ? "Keseluruhan" : PHASE_LABELS[tahap]})`}
-                  subtitle="Analisis deskriptif capaian tiap sub-elemen kompetensi TKA SMP beserta nomor soal terkait."
-                  groups={overallAnalysis.competencies}
-                />
-              )}
-            </>
-          )}
-
-          {/* Individual student results table (Awal & Akhir) */}
+          {/* Student-first results list (Awal & Akhir) */}
           <section className="card stack" aria-labelledby="hasil-murid-list">
             <div className={styles.headingRow}>
-              <h2 id="hasil-murid-list">Hasil per murid</h2>
+              <div>
+                <h2 id="hasil-murid-list">Hasil per murid</h2>
+                <p className="muted" style={{ fontSize: 12.5, marginTop: 2 }}>
+                  Klik skor murid untuk membuka analisis lengkap, peta soal 1–30, dan cetak PDF per murid.
+                </p>
+              </div>
               <nav className={styles.segmented} aria-label="Filter tahap tryout">
                 {([
                   ["semua", `Semua (${studentRows.length})`],
-                  ["awal", `Tryout Awal (${studentRows.filter((r) => r.awal).length})`],
-                  ["akhir", `Tryout Akhir (${studentRows.filter((r) => r.akhir).length})`],
+                  ["awal", `Awal (${studentRows.filter((r) => r.awal).length})`],
+                  ["akhir", `Akhir (${studentRows.filter((r) => r.akhir).length})`],
                 ] as const).map(([key, label]) => (
                   <Link
                     key={key}
@@ -940,7 +924,7 @@ export default async function Hasil({ searchParams }: { searchParams: Promise<Re
               </div>
             ) : (
               <div className="table-wrap" role="region" aria-label="Daftar hasil murid" tabIndex={0}>
-                <table className={styles.resultsTable}>
+                <table className={`${styles.resultsTable} responsive-table`}>
                   <thead>
                     <tr>
                       <th scope="col">Murid</th>
@@ -961,9 +945,9 @@ export default async function Hasil({ searchParams }: { searchParams: Promise<Re
                             </Link>
                             {row.email && <><br /><small className="muted">{row.email}</small></>}
                           </th>
-                          <td><span className={styles.chip}>{row.cycle.name}</span></td>
+                          <td data-label="Siklus"><span className={styles.chip}>{row.cycle.name}</span></td>
                           {tahap !== "akhir" && (
-                            <td>
+                            <td data-label="Tryout Awal">
                               <PhaseResultCell
                                 attempt={row.awal}
                                 outcome={row.awalOutcome}
@@ -972,7 +956,7 @@ export default async function Hasil({ searchParams }: { searchParams: Promise<Re
                             </td>
                           )}
                           {tahap !== "awal" && (
-                            <td>
+                            <td data-label="Tryout Akhir">
                               <PhaseResultCell
                                 attempt={row.akhir}
                                 outcome={row.akhirOutcome}
@@ -981,7 +965,7 @@ export default async function Hasil({ searchParams }: { searchParams: Promise<Re
                             </td>
                           )}
                           {tahap === "semua" && (
-                            <td>
+                            <td data-label="Perubahan">
                               {comp.change === null ? (
                                 <span className="muted">—</span>
                               ) : (
@@ -1000,51 +984,119 @@ export default async function Hasil({ searchParams }: { searchParams: Promise<Re
             )}
           </section>
 
-          {/* Aggregate topic charts — works for paired, Awal-only, or Akhir-only! */}
-          {tahap === "awal" ? (
-            awalSummary ? (
-              <SinglePhaseChart phase="awal" summary={awalSummary} />
-            ) : (
-              <section className="card empty-log">
-                <ChartNoAxesCombined size={28} />
-                <strong>Belum ada hasil Tryout Awal</strong>
-                <p>Ringkasan capaian per topik akan tampil setelah ada murid yang menyelesaikan Tryout Awal.</p>
-              </section>
-            )
-          ) : tahap === "akhir" ? (
-            akhirSummary ? (
-              <SinglePhaseChart phase="akhir" summary={akhirSummary} />
-            ) : (
-              <section className="card empty-log">
-                <ChartNoAxesCombined size={28} />
-                <strong>Belum ada hasil Tryout Akhir</strong>
-                <p>Ringkasan capaian per topik akan tampil setelah ada murid yang menyelesaikan Tryout Akhir.</p>
-              </section>
-            )
-          ) : data.paired && data.awal !== null && data.akhir !== null ? (
-            <ProgressCharts key={`${month}:${subject}`} awal={data.awal} akhir={data.akhir} topics={data.topics} />
-          ) : awalSummary || akhirSummary ? (
-            <>
-              {awalSummary && (
-                <SinglePhaseChart
-                  phase="awal"
-                  summary={awalSummary}
-                  note="Menampilkan hasil Tryout Awal yang sudah selesai. Grafik perbandingan Awal vs Akhir akan otomatis muncul setelah ada murid menyelesaikan kedua fase."
-                />
+          {/* Group-level analytics tucked cleanly into expandable panels */}
+          {(overallAnalysis || awalSummary || akhirSummary || (data.paired && data.awal !== null && data.akhir !== null)) && (
+            <section className="stack" aria-label="Analisis kelompok" style={{ gap: 12 }}>
+              <div className={styles.headingRow}>
+                <div>
+                  <h2>Analisis kelompok</h2>
+                  <p className="muted" style={{ fontSize: 12.5, marginTop: 2 }}>
+                    Buka panel di bawah untuk melihat ringkasan deskriptif, pemetaan kompetensi, atau grafik topik kelompok.
+                  </p>
+                </div>
+                {overallAnalysis && (
+                  <span className={`${styles.chip} ${styles.chipBlue}`}>
+                    Rata-rata {overallAnalysis.average} / 100 · {overallAnalysis.totalAttempts} hasil
+                  </span>
+                )}
+              </div>
+
+              {overallAnalysis && (
+                <details className={styles.accordion}>
+                  <summary>
+                    <span className={styles.accordionSummaryLabel}>
+                      <FileText size={16} />
+                      Analisis deskriptif kelompok ({tahap === "semua" ? "Keseluruhan" : PHASE_LABELS[tahap]})
+                    </span>
+                    <ChevronDown size={16} className={styles.accordionChevron} />
+                  </summary>
+                  <div className={styles.accordionBody}>
+                    <DescriptiveCard
+                      title={`Analisis deskriptif (${tahap === "semua" ? "Keseluruhan" : PHASE_LABELS[tahap]})`}
+                      narrative={overallAnalysis.narrative}
+                      durationSeconds={overallAnalysis.averageDurationSeconds}
+                      formatStats={overallAnalysis.formatStats}
+                    />
+                  </div>
+                </details>
               )}
-              {akhirSummary && (
-                <SinglePhaseChart
-                  phase="akhir"
-                  summary={akhirSummary}
-                  note="Menampilkan hasil Tryout Akhir yang sudah selesai. Grafik perbandingan Awal vs Akhir akan otomatis muncul setelah ada murid menyelesaikan kedua fase."
-                />
+
+              {overallAnalysis && overallAnalysis.competencies.length > 0 && (
+                <details className={styles.accordion}>
+                  <summary>
+                    <span className={styles.accordionSummaryLabel}>
+                      <Layers size={16} />
+                      Pemetaan &amp; analisis kompetensi kelompok ({overallAnalysis.competencies.length} elemen TKA SMP)
+                    </span>
+                    <ChevronDown size={16} className={styles.accordionChevron} />
+                  </summary>
+                  <div className={styles.accordionBody}>
+                    <CompetencySection
+                      title={`Pemetaan & analisis kompetensi (${tahap === "semua" ? "Keseluruhan" : PHASE_LABELS[tahap]})`}
+                      subtitle="Analisis deskriptif capaian tiap sub-elemen kompetensi TKA SMP beserta nomor soal terkait."
+                      groups={overallAnalysis.competencies}
+                    />
+                  </div>
+                </details>
               )}
-            </>
-          ) : (
-            <section className="card empty-log">
-              <ChartNoAxesCombined size={28} />
-              <strong>Belum ada hasil tryout selesai</strong>
-              <p>Grafik capaian per topik akan muncul setelah ada murid yang menyelesaikan Tryout Awal maupun Tryout Akhir.</p>
+
+              <details className={styles.accordion}>
+                <summary>
+                  <span className={styles.accordionSummaryLabel}>
+                    <ChartNoAxesCombined size={16} />
+                    Capaian per topik &amp; perbandingan kelompok
+                  </span>
+                  <ChevronDown size={16} className={styles.accordionChevron} />
+                </summary>
+                <div className={styles.accordionBody}>
+                  {tahap === "awal" ? (
+                    awalSummary ? (
+                      <SinglePhaseChart phase="awal" summary={awalSummary} />
+                    ) : (
+                      <div className="empty-log">
+                        <ChartNoAxesCombined size={26} />
+                        <strong>Belum ada hasil Tryout Awal</strong>
+                        <p>Ringkasan capaian per topik akan tampil setelah ada murid yang menyelesaikan Tryout Awal.</p>
+                      </div>
+                    )
+                  ) : tahap === "akhir" ? (
+                    akhirSummary ? (
+                      <SinglePhaseChart phase="akhir" summary={akhirSummary} />
+                    ) : (
+                      <div className="empty-log">
+                        <ChartNoAxesCombined size={26} />
+                        <strong>Belum ada hasil Tryout Akhir</strong>
+                        <p>Ringkasan capaian per topik akan tampil setelah ada murid yang menyelesaikan Tryout Akhir.</p>
+                      </div>
+                    )
+                  ) : data.paired && data.awal !== null && data.akhir !== null ? (
+                    <ProgressCharts key={`${month}:${subject}`} awal={data.awal} akhir={data.akhir} topics={data.topics} />
+                  ) : awalSummary || akhirSummary ? (
+                    <div className="stack">
+                      {awalSummary && (
+                        <SinglePhaseChart
+                          phase="awal"
+                          summary={awalSummary}
+                          note="Menampilkan hasil Tryout Awal yang sudah selesai. Grafik perbandingan Awal vs Akhir akan otomatis muncul setelah ada murid menyelesaikan kedua fase."
+                        />
+                      )}
+                      {akhirSummary && (
+                        <SinglePhaseChart
+                          phase="akhir"
+                          summary={akhirSummary}
+                          note="Menampilkan hasil Tryout Akhir yang sudah selesai. Grafik perbandingan Awal vs Akhir akan otomatis muncul setelah ada murid menyelesaikan kedua fase."
+                        />
+                      )}
+                    </div>
+                  ) : (
+                    <div className="empty-log">
+                      <ChartNoAxesCombined size={26} />
+                      <strong>Belum ada hasil tryout selesai</strong>
+                      <p>Grafik capaian per topik akan muncul setelah ada murid yang menyelesaikan Tryout Awal maupun Tryout Akhir.</p>
+                    </div>
+                  )}
+                </div>
+              </details>
             </section>
           )}
         </>
