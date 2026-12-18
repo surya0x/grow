@@ -18,7 +18,7 @@ const pages = [
 export function DashboardNav({ admin = false }: { admin?: boolean }) {
   const path = usePathname();
   if (!admin && path.startsWith('/murid/tryout/')) return null;
-  const logout = <form action={signOut}><button className="button secondary"><LogOut size={15}/>Keluar</button></form>;
+  const logout = <form action={signOut}><button className="button secondary rail-logout"><LogOut size={14}/>Keluar</button></form>;
   if (!admin) return <header className="site-header">
     <GlassBar><nav className="shell topbar" aria-label="Navigasi akun">
       <Brand />
@@ -29,16 +29,22 @@ export function DashboardNav({ admin = false }: { admin?: boolean }) {
   return <>
     <aside className="rail">
       <Brand />
-      <p>Tryout TKA SMP</p>
+      <p className="rail-section">Tryout TKA SMP</p>
       <nav aria-label="Navigasi admin">
         {pages.map(([href, label, Icon]) => <Link key={href} href={href} aria-current={path === href ? 'page' : undefined}>
           <Icon size={16}/>{label}
         </Link>)}
       </nav>
-      <footer><ShieldCheck size={17}/>Admin{logout}</footer>
+      <footer>
+        <div className="rail-account">
+          <span className="rail-avatar" aria-hidden="true"><ShieldCheck size={16}/></span>
+          <div><strong>Admin</strong><span>Pengelola</span></div>
+        </div>
+        {logout}
+      </footer>
     </aside>
     <header className="admin-head">
-      <GlassBar><div className="crumb"><PanelLeft size={16}/>Dasbor<ChevronRight size={14}/>
+      <GlassBar><div className="crumb"><PanelLeft size={15}/>Dasbor<ChevronRight size={13}/>
         <strong>{pages.find(([href]) => href === path)?.[1]}</strong>
       </div></GlassBar>
     </header>

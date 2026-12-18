@@ -9,12 +9,12 @@
 .inline .field{flex:0 1 14rem}
 .field :is(input,select,textarea){
   width:100%;min-width:0;max-width:100%;font:inherit;font-size:13.5px;font-weight:480;
-  color:var(--ink);background:white;border:1px solid #d7dde8;border-radius:8px;
-  padding:8px 11px;min-height:38px;transition:border-color 140ms ease,box-shadow 140ms ease,background-color 140ms ease;
+  color:var(--ink);background:white;border:1px solid #d8e0ec;border-radius:10px;
+  padding:9px 12px;min-height:40px;transition:border-color 150ms ease,box-shadow 150ms ease,background-color 150ms ease;
 }
-.field :is(input,select,textarea):hover:not(:disabled):not([readonly]){border-color:#b7c2d6}
+.field :is(input,select,textarea):hover:not(:disabled):not([readonly]){border-color:#b6c3d8}
 .field :is(input,select,textarea):focus-visible{
-  outline:none;border-color:var(--blue);box-shadow:0 0 0 3px #3454ed22;
+  outline:none;border-color:var(--blue);box-shadow:0 0 0 3.5px rgba(47,84,235,.14);
 }
 .field textarea{resize:vertical;line-height:1.55}
 .field :is(input[readonly],select:disabled){background:var(--page);color:var(--muted);cursor:not-allowed}
@@ -29,7 +29,7 @@
 .columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .phase{
   display:grid;align-content:start;gap:12px;min-inline-size:0;margin:0;
-  padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--page);
+  padding:18px;border:1px solid var(--line);border-radius:14px;background:#f8fafd;
 }
 .phase legend{
   float:left;width:100%;padding:0 0 10px;margin:0 0 2px;
@@ -45,12 +45,12 @@
 
 /* Segmented control */
 .segmented{
-  display:inline-flex;padding:3px;gap:2px;border-radius:9px;
-  background:var(--page);border:1px solid var(--line);width:fit-content;max-width:100%;
+  display:inline-flex;padding:3px;gap:3px;border-radius:11px;
+  background:#eef2f7;border:1px solid var(--line);width:fit-content;max-width:100%;
 }
 .segmented button,.segmented label{
   position:relative;display:inline-flex;align-items:center;gap:6px;
-  padding:6px 12px;border:0;border-radius:6px;background:transparent;
+  padding:6px 13px;border:0;border-radius:8px;background:transparent;
   color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;
   transition:background-color 140ms ease,color 140ms ease,box-shadow 140ms ease;
 }
@@ -176,9 +176,10 @@
 .coverageList li:last-child{border-bottom:0;padding-bottom:0}
 .scheduleList{display:grid;gap:10px}
 .scheduleList li{
-  padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:white;
-  overflow-wrap:anywhere;transition:border-color 140ms ease,box-shadow 140ms ease;
+  padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:white;
+  overflow-wrap:anywhere;transition:border-color 160ms ease,box-shadow 160ms ease,transform 160ms ease;
 }
+.scheduleList li:hover{border-color:#c8d5ec;box-shadow:0 6px 18px -12px rgba(15,23,42,.14)}
 .scheduleList li[data-active="true"]{border-color:#9bb0fb;background:#fafbff;box-shadow:0 0 0 3px #3454ed12}
 .scheduleList dl{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:13px}
 .scheduleList dt{font-size:11.5px;font-weight:650;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:2px}
@@ -220,14 +221,14 @@
 
 /* Results metrics & charts harmonized with admin dashboard */
 .counts{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0;
-  border:1px solid var(--line);border-radius:10px;padding:14px 0;background:var(--page);
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0;
 }
 .counts3{grid-template-columns:repeat(3,minmax(0,1fr))}
-.counts div{padding:0 16px;min-width:0}
-.counts div+div{border-left:1px solid var(--line)}
-.counts dt{font-size:12px;font-weight:600;color:var(--muted)}
-.counts dd{font-size:clamp(18px,2.2vw,25px);font-weight:750;letter-spacing:-.035em;color:var(--ink);margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.counts div{
+  padding:14px 16px;min-width:0;border:1px solid var(--line);border-radius:12px;background:#f8fafd;
+}
+.counts dt{font-size:12px;font-weight:620;color:var(--muted)}
+.counts dd{font-size:clamp(19px,2.2vw,26px);font-weight:760;letter-spacing:-.035em;color:var(--ink);margin-top:5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 
 .meanChart{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;width:min(100%,34rem);align-self:start}
 .axis{display:flex;flex-direction:column;justify-content:space-between;font-size:11.5px;color:var(--muted);text-align:right;line-height:1}
@@ -279,10 +280,8 @@
 
 @media(max-width:760px){
   .columns,.ruleGrid{grid-template-columns:minmax(0,1fr)}
-  .counts{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}
-  .counts div:nth-child(3){border-left:0}
-  .counts3{grid-template-columns:minmax(0,1fr);row-gap:10px}
-  .counts3 div+div{border-left:0;border-top:1px solid var(--line);padding-top:10px}
+  .counts{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .counts3{grid-template-columns:minmax(0,1fr);gap:10px}
   .rosterList label{grid-template-columns:auto minmax(0,1fr)}
   .statusStack{grid-column:2;justify-content:flex-start}
 }
@@ -375,7 +374,7 @@
 
 /* Results student rows & detail helpers */
 .segLink{
-  display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:6px;
+  display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:8px;
   color:var(--muted);font-size:13px;font-weight:600;text-decoration:none;
   transition:background-color 140ms ease,color 140ms ease,box-shadow 140ms ease;
 }
@@ -387,19 +386,19 @@
 .studentLink:hover{color:var(--blue);text-decoration:underline}
 .resultCell{display:grid;gap:3px;justify-items:start}
 .scoreLink{
-  display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:7px;
-  background:#eef2ff;border:1px solid #d8e0ff;color:var(--blue);
-  text-decoration:none;font-size:13px;
-  transition:background-color 130ms ease,border-color 130ms ease;
+  display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:9px;
+  background:#eef3ff;border:1px solid #d6e2ff;color:var(--blue);
+  text-decoration:none;font-size:13px;font-weight:650;
+  transition:background-color 140ms ease,border-color 140ms ease,transform 140ms ease;
 }
-.scoreLink:hover{background:#e1e8ff;border-color:#b7c6ff}
+.scoreLink:hover{background:#dfe8ff;border-color:#b3c7ff;transform:translateY(-1px)}
 .chipRose{background:#fff1f2;border-color:#f6c7ce;color:#b42336}
 .topicInline{display:inline-flex;align-items:center;gap:8px}
 
 .formatGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .formatBox{
-  display:grid;gap:7px;padding:12px 14px;border-radius:9px;
-  border:1px solid var(--line);background:white;
+  display:grid;gap:7px;padding:14px 16px;border-radius:13px;
+  border:1px solid var(--line);background:#fbfcfe;
 }
 .formatHead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .formatHead span{font-size:12.5px;font-weight:620;color:var(--ink)}
@@ -423,7 +422,10 @@
 }
 
 /* Hero Score Card & 1..30 Question Map (TKA Result Reference) */
-.heroResult{padding:22px !important;gap:18px}
+.heroResult{
+  padding:26px !important;gap:20px;
+  background:linear-gradient(135deg,#ffffff 0%,#f7faff 100%) !important;
+}
 .heroTop{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .heroScoreBlock{display:grid;gap:3px}
 .heroEyebrow{font-size:12.5px;font-weight:600;color:var(--muted)}
@@ -513,10 +515,10 @@
 @media(max-width:1080px){.domainOverview{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.domainOverview{grid-template-columns:minmax(0,1fr)}}
 .domainGroups{display:grid;gap:12px}
-.domainCard{border:1px solid var(--line);border-radius:10px;background:white;overflow:hidden}
+.domainCard{border:1px solid var(--line);border-radius:14px;background:white;overflow:hidden;box-shadow:0 1px 2px rgba(15,23,42,.03)}
 .domainCardHead{
   display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-  padding:12px 14px;background:var(--page);border-bottom:1px solid var(--line);
+  padding:14px 16px;background:#f8fafd;border-bottom:1px solid var(--line);
 }
 .domainCardHead h3{margin:0;font-size:14.5px;font-weight:700;color:var(--ink)}
 .domainRight{display:flex;align-items:center;gap:10px}
