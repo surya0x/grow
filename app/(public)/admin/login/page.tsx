@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { AuthFrame } from '@/components/auth-frame';
+import { SubmitButton } from '@/components/submit-button';
 import { requestPassword, savePassword, signInAdmin } from './actions';
 
 export const metadata = { title: 'Masuk admin', robots: { index: false, follow: false } };
@@ -29,7 +30,9 @@ export default async function AdminLogin({ searchParams }: { searchParams: Promi
         <input name="password" type="password" autoComplete={verify ? 'new-password' : 'current-password'} minLength={verify ? 12 : undefined} maxLength={128} required/>
       </label>}
       {verify && <label>Ulangi password baru<input name="confirm" type="password" autoComplete="new-password" minLength={12} maxLength={128} required/></label>}
-      <button className="button">{request ? 'Kirim kode' : verify ? 'Simpan password' : 'Masuk'}</button>
+      <SubmitButton pendingLabel={request ? 'Mengirim kode…' : verify ? 'Menyimpan…' : 'Menunggu…'}>
+        {request ? 'Kirim kode' : verify ? 'Simpan password' : 'Masuk'}
+      </SubmitButton>
     </form>
     {!request && <Link href="/admin/login?mode=password">{verify ? 'Minta kode baru' : 'Buat atau reset password'}</Link>}
     {request && <Link href="/admin/login?mode=verify">Sudah punya kode?</Link>}

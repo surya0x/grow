@@ -11,15 +11,20 @@ const login = '/admin/login';
 const setup = '/admin/login?mode=password';
 const verify = '/admin/login?mode=verify';
 
+const LIMITS = {
+  login: { p_email_max: 20, p_ip_max: 60 },
+  request: { p_email_max: 5, p_ip_max: 15 },
+  verify: { p_email_max: 5, p_ip_max: 15 },
+} as const;
+
 async function identity(form: FormData, action: 'login' | 'request' | 'verify') {
   const email = emailAddress(form.get('email'));
   if (!email) redirect(`${login}?status=invalid`);
   // Independent ten-minute windows reuse the atomic IP and email counters.
   const key = `${process.env.SUPABASE_SECRET_KEY}:admin:${action}:${Math.floor(Date.now() / 600000)}`;
   const buckets = registrationBuckets(await headers(), process.env.TRUSTED_IP_HEADER, email, key);
-  // Generous per-10-minute quotas: only brute-force bursts should ever hit them.
   const { data, error } = await service().rpc('consume_registration_limit', {
-    ...buckets, p_email_max: 30, p_ip_max: 100,
+    ...buckets, ...LIMITS[action],
   });
   if (error) redirect(`${login}?status=unavailable`);
   if (data !== true) redirect(`${login}?status=limited`);
