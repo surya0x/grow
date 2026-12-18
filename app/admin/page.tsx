@@ -5,9 +5,8 @@ import { requireAdmin } from "@/lib/auth";
 import { dateLabel, score } from "@/lib/results";
 import { loadStudents } from "@/lib/students";
 import { service } from "@/lib/supabase";
-import { CalendarPlus, ChevronRight, History, Layers, ListChecks, Users } from "lucide-react";
+import { CalendarPlus, ChartNoAxesCombined, ChevronRight, History, Layers, ListChecks, Users } from "lucide-react";
 import { Analytics } from "./analytics";
-import { ResultAnalysis } from "./result-analysis";
 
 const PAGE_SIZE = 20;
 
@@ -36,7 +35,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
   const from = (page - 1) * PAGE_SIZE;
   const db = service();
 
-  // loadStudents() finalizes expired attempts and is deduplicated with ResultAnalysis via React.cache.
+  // loadStudents() finalizes expired attempts before reading recent rows.
   const [students, published] = await Promise.all([
     loadStudents(),
     db.from("packages").select("id", { count: "exact", head: true }).eq("published", true),
@@ -55,7 +54,10 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
     <main className="shell stack">
       <header className="overview-head">
         <h1>Ringkasan tryout</h1>
-        <Link href="/admin/jadwal" className="button"><CalendarPlus size={16}/>Atur jadwal</Link>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <Link href="/admin/hasil" className="button secondary"><ChartNoAxesCombined size={16}/>Hasil &amp; analisis</Link>
+          <Link href="/admin/jadwal" className="button"><CalendarPlus size={16}/>Atur jadwal</Link>
+        </div>
       </header>
       <dl className="totals">
         <div><dt><Users/>Murid terverifikasi</dt><dd>{students.length}</dd></div>
@@ -64,9 +66,6 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
       </dl>
       <Suspense fallback={<SectionSkeleton height={290} />}>
         <Analytics days={days}/>
-      </Suspense>
-      <Suspense fallback={<SectionSkeleton height={340} />}>
-        <ResultAnalysis />
       </Suspense>
       <section className="card stack" aria-labelledby="percobaan">
         <h2 id="percobaan"><History size={17}/>Percobaan terbaru</h2>
