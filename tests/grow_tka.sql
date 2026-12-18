@@ -30,7 +30,7 @@ begin
     end loop;
     foreach protected_function in array array[
       'start_attempt(uuid,text)', 'read_exam(uuid,uuid)', 'save_answer(uuid,uuid,integer,jsonb,boolean)',
-      'finish_attempt(uuid,uuid)', 'finish_expired(uuid)', 'consume_registration_limit(text,text)', 'count_grow_students()',
+      'finish_attempt(uuid,uuid)', 'finish_expired(uuid)', 'consume_registration_limit(text,text,integer,integer)', 'count_grow_students()',
       '_finalize_grow_attempt(uuid,uuid,boolean)'
     ] loop
       assert not has_function_privilege(client_role, 'public.' || protected_function, 'EXECUTE'),

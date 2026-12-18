@@ -17,7 +17,10 @@ async function identity(form: FormData, action: 'login' | 'request' | 'verify') 
   // Independent ten-minute windows reuse the atomic IP and email counters.
   const key = `${process.env.SUPABASE_SECRET_KEY}:admin:${action}:${Math.floor(Date.now() / 600000)}`;
   const buckets = registrationBuckets(await headers(), process.env.TRUSTED_IP_HEADER, email, key);
-  const { data, error } = await service().rpc('consume_registration_limit', buckets);
+  // Generous per-10-minute quotas: only brute-force bursts should ever hit them.
+  const { data, error } = await service().rpc('consume_registration_limit', {
+    ...buckets, p_email_max: 30, p_ip_max: 100,
+  });
   if (error) redirect(`${login}?status=unavailable`);
   if (data !== true) redirect(`${login}?status=limited`);
   return { email, id: await adminIdForEmail(email) };
