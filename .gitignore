@@ -9,3 +9,6 @@ supabase/.branches/
 
 .vercel/
 cache/
+
+.vercel
+.env*
