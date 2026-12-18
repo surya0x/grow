@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PDFDocument } from 'pdf-lib';
 import { analyzeOutcomes, classifyTopicDomain, compareCycle, competencyBreakdown, countStatuses, describeAttempt, domainBreakdown, formatDuration, phaseAggregate, summarize, topicBreakdown, topicHeading, topicReviewLabel } from '../lib/results.ts';
 import { buildReport } from '../lib/report.ts';
-import { buildAdminAttemptReport, buildAdminGroupReport, pdfFilenameSlug } from '../lib/admin-report.ts';
+import { buildAdminAttemptReport, buildAdminGroupReport, formatPdfPercent, pdfFilenameSlug } from '../lib/admin-report.ts';
 import { answerStatus } from '../app/murid/tryout/exam-data.ts';
 
 const item = { number: 1, prompt: 'Tentukan nilai x.', options: ['A', 'B'], key: [0], explanation: 'Pembahasan.', value: [0], status: 'correct', type: 'single', topic: 'Aljabar' };
@@ -261,4 +261,7 @@ test('admin PDF reports render valid multi-section PDFs for both individual stud
   assert.match(groupDoc.getTitle() ?? '', /Matematika/);
   assert.ok(groupDoc.getPageCount() >= 2);
   assert.equal(pdfFilenameSlug('Surya DS — Kelas 9A!'), 'surya-ds-kelas-9a');
+  assert.equal(formatPdfPercent(22.22222222222222), '22,22%');
+  assert.equal(formatPdfPercent(33.333333333333336), '33,33%');
+  assert.equal(formatPdfPercent(25), '25%');
 });

@@ -102,6 +102,12 @@ function wrapLines(text: string, font: PDFFont, size: number, maxWidth: number, 
   return lines;
 }
 
+const pctFmt = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 });
+
+export function formatPdfPercent(value: number): string {
+  return `${pctFmt.format(Number.isFinite(value) ? value : 0)}%`;
+}
+
 export function pdfFilenameSlug(raw: string, fallback = "laporan"): string {
   const slug = raw
     .normalize("NFKD")
@@ -446,7 +452,7 @@ class PdfBuilder {
     this.drawSectionTitle("Akurasi per bentuk soal");
     for (const f of formatStats) {
       this.ensure(26);
-      const rightText = cleanText(`${f.correct}/${f.total} benar (${f.accuracy}%)`, this.supported);
+      const rightText = cleanText(`${f.correct}/${f.total} benar (${formatPdfPercent(f.accuracy)})`, this.supported);
       this.page.drawText(cleanText(f.label, this.supported), {
         x: MARGIN,
         y: this.y - 9,
@@ -573,7 +579,7 @@ class PdfBuilder {
         font: this.bold,
         color: C.navy,
       });
-      const statStr = cleanText(`${group.accuracy}% (${group.correct}/${group.total} benar)`, this.supported);
+      const statStr = cleanText(`${formatPdfPercent(group.accuracy)} (${group.correct}/${group.total} benar)`, this.supported);
       const sw = this.bold.widthOfTextAtSize(statStr, 8.5);
       this.page.drawText(statStr, {
         x: PAGE_W - MARGIN - 8 - sw,
@@ -647,7 +653,7 @@ class PdfBuilder {
 
         // Col 3: accuracy + status
         const rowTone = masteryColors(item.accuracy);
-        this.page.drawText(`${item.accuracy}%`, {
+        this.page.drawText(formatPdfPercent(item.accuracy), {
           x: MARGIN + colSub + colNo + 6,
           y: rTop - 13,
           size: 9.5,
@@ -834,7 +840,7 @@ export async function buildAdminAttemptReport(input: AdminAttemptPdfInput): Prom
         t.name,
         `${t.correct}/${t.total}`,
         `${t.review}`,
-        `${t.accuracy}%`,
+        formatPdfPercent(t.accuracy),
       ]),
     );
   } else {
@@ -938,7 +944,7 @@ export async function buildAdminGroupReport(input: AdminGroupPdfInput): Promise<
         t.topic,
         `${t.correct}/${t.total}`,
         `${t.review}`,
-        `${Math.round(t.accuracy)}%`,
+        formatPdfPercent(t.accuracy),
       ]),
     );
   }
