@@ -237,7 +237,7 @@ function Participants({ students }: { students: Student[] }) {
       <legend>
         <span>Pilih peserta</span>
         <strong className={`${styles.chip} ${styles.chipBlue}`} aria-live="polite">
-          {all ? "Semua yang memenuhi syarat" : `${selected.size} dari ${students.length} murid dipilih`}
+          {all ? "Semua murid aktif" : `${selected.size} dari ${students.length} murid dipilih`}
         </strong>
       </legend>
 
@@ -246,7 +246,7 @@ function Participants({ students }: { students: Student[] }) {
           <label>
             <input type="radio" name="audience" value="selected" checked={!all} onChange={() => setAll(false)} />
             <UserCheck size={14} />
-            Pilih murid tertentu
+            Murid tertentu
           </label>
           <label>
             <input type="radio" name="audience" value="all" checked={all} onChange={() => setAll(true)} />
