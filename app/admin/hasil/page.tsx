@@ -694,13 +694,12 @@ export default async function Hasil({ searchParams }: { searchParams: Promise<Re
   const [attemptsRes, outcomesRes] = cycleIds.length > 0
     ? await Promise.all([
         db.from("attempts")
-          .select("id, user_id, cycle_id, phase, title, subject, started_at, finished_at, finish_reason, correct_count, question_count, result")
+          .select("id, user_id, cycle_id, phase, title, subject, started_at, finished_at, finish_reason, correct_count, question_count")
           .in("cycle_id", cycleIds)
           .returns<AttemptRow[]>(),
-        db.from("attempt_outcomes")
+        db.from("admin_attempt_summaries")
           .select("id, user_id, cycle_id, phase, title, subject, finished_at, result")
           .in("cycle_id", cycleIds)
-          .not("finished_at", "is", null)
           .returns<OutcomeRow[]>(),
       ])
     : [{ data: [] as AttemptRow[], error: null }, { data: [] as OutcomeRow[], error: null }];

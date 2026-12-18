@@ -30,16 +30,17 @@ const hasMethod = cache(async (id: string, method: 'oauth' | 'password') => {
 export const requireStudent = cache(async () => {
   const user = await currentUser();
   if (!user) redirect('/masuk');
-  if (await isAdmin(user.id)) redirect('/admin');
-  if (!user.identities?.some(identity => identity.provider === 'google') ||
-      !await hasMethod(user.id, 'oauth')) redirect('/masuk');
+  const [admin, oauth] = await Promise.all([isAdmin(user.id), hasMethod(user.id, 'oauth')]);
+  if (admin) redirect('/admin');
+  if (!user.identities?.some(identity => identity.provider === 'google') || !oauth) redirect('/masuk');
   return user;
 });
 
 export const requireAdmin = cache(async () => {
   const user = await currentUser();
   if (!user) redirect('/admin/login');
-  if (!await isAdmin(user.id)) redirect('/murid');
-  if (!await hasMethod(user.id, 'password')) redirect('/admin/login');
+  const [admin, password] = await Promise.all([isAdmin(user.id), hasMethod(user.id, 'password')]);
+  if (!admin) redirect('/murid');
+  if (!password) redirect('/admin/login');
   return user;
 });

@@ -1,7 +1,5 @@
-'use client';
+import type { ReactNode } from 'react';
 
-import { Glass } from '@samasante/liquid-glass';
-
-export function GlassBar({ children }: { children: React.ReactNode }) {
-  return <Glass className="glass-bar">{children}</Glass>;
+export function GlassBar({ children }: { children: ReactNode }) {
+  return <div className="glass-bar">{children}</div>;
 }

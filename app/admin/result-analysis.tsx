@@ -27,9 +27,8 @@ async function loadAllFinishedOutcomes(): Promise<OutcomeSample[]> {
   const all: OutcomeSample[] = [];
   for (let offset = 0; ; ) {
     const { data, error } = await db
-      .from('attempts')
+      .from('admin_attempt_summaries')
       .select('id, user_id, title, subject, phase, started_at, finished_at, finish_reason, result')
-      .not('finished_at', 'is', null)
       .order('finished_at', { ascending: false })
       .order('id', { ascending: false })
       .range(offset, offset + 999)
@@ -45,7 +44,6 @@ async function loadAllFinishedOutcomes(): Promise<OutcomeSample[]> {
         started_at: row.started_at,
         finished_at: row.finished_at,
         finish_reason: row.finish_reason,
-        // Strip prompts, keys, and explanations — keep only aggregate fields
         result: (row.result ?? []).map(({ topic, status, type, number }, idx) => ({
           topic,
           status,

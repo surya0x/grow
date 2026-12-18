@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { dateLabel, score } from "@/lib/results";
+import { loadStudents } from "@/lib/students";
 import { service } from "@/lib/supabase";
 import { CalendarPlus, ChevronRight, History, Layers, ListChecks, Users } from "lucide-react";
 import { Analytics } from "./analytics";
@@ -21,6 +23,10 @@ type AttemptEntry = {
   question_count: number;
 };
 
+function SectionSkeleton({ height = 220 }: { height?: number }) {
+  return <div className="skeleton-card" style={{ minHeight: height }} aria-hidden="true" />;
+}
+
 export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ halaman?: string; hari?: string }> }) {
   await requireAdmin();
   const params = await searchParams;
@@ -29,10 +35,10 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
   if (!Number.isInteger(page) || page < 1 || page > 100_000_000) notFound();
   const from = (page - 1) * PAGE_SIZE;
   const db = service();
-  const expiry = await db.rpc("finish_expired");
-  if (expiry.error) throw expiry.error;
 
-  const [recent, published, students] = await Promise.all([
+  // loadStudents() finalizes expired attempts and is deduplicated with ResultAnalysis via React.cache.
+  const students = await loadStudents();
+  const [recent, published] = await Promise.all([
     db.from("attempts")
       .select("id, title, subject, started_at, finished_at, finish_reason, correct_count, phase, question_count", { count: "exact" })
       .order("started_at", { ascending: false })
@@ -40,12 +46,10 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
       .range(from, from + PAGE_SIZE - 1)
       .returns<AttemptEntry[]>(),
     db.from("packages").select("id", { count: "exact", head: true }).eq("published", true),
-    db.rpc("count_grow_students"),
   ]);
   if (recent.error?.code === "PGRST103") notFound();
   if (recent.error) throw recent.error;
   if (published.error) throw published.error;
-  if (students.error) throw students.error;
 
   return (
     <main className="shell stack">
@@ -54,12 +58,16 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
         <Link href="/admin/jadwal" className="button"><CalendarPlus size={16}/>Atur jadwal</Link>
       </header>
       <dl className="totals">
-        <div><dt><Users/>Murid terverifikasi</dt><dd>{students.data}</dd></div>
+        <div><dt><Users/>Murid terverifikasi</dt><dd>{students.length}</dd></div>
         <div><dt><Layers/>Paket terbit</dt><dd>{published.count}</dd></div>
         <div><dt><ListChecks/>Semua percobaan</dt><dd>{recent.count}</dd></div>
       </dl>
-      <Analytics days={days}/>
-      <ResultAnalysis />
+      <Suspense fallback={<SectionSkeleton height={290} />}>
+        <Analytics days={days}/>
+      </Suspense>
+      <Suspense fallback={<SectionSkeleton height={340} />}>
+        <ResultAnalysis />
+      </Suspense>
       <section className="card stack" aria-labelledby="percobaan">
         <h2 id="percobaan"><History size={17}/>Percobaan terbaru</h2>
         {recent.data.length === 0 ? <div className="empty-log">

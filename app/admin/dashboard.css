@@ -218,3 +218,18 @@
 .subelement-head {display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .subelement-head strong {font-size:12.5px;font-weight:680;color:var(--ink)}
 .subelement-desc {margin:0;font-size:12px;line-height:1.5;color:var(--muted)}
+
+/* Instant route loading skeletons */
+.skeleton-head {
+  height:36px;width:240px;border-radius:8px;
+  background:linear-gradient(90deg,#eef1f6 25%,#f7f9fc 50%,#eef1f6 75%);
+  background-size:200% 100%;animation:sk-shimmer 1.2s ease-in-out infinite;
+}
+.skeleton-card {
+  border-radius:10px;border:1px solid var(--line);
+  background:linear-gradient(90deg,#f5f7fa 25%,#fbfcfe 50%,#f5f7fa 75%);
+  background-size:200% 100%;animation:sk-shimmer 1.2s ease-in-out infinite;
+}
+.skeleton-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@keyframes sk-shimmer {from{background-position:200% 0}to{background-position:-200% 0}}
+@media(max-width:760px){.skeleton-grid{grid-template-columns:1fr}}
