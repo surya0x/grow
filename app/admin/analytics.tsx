@@ -72,7 +72,7 @@ export async function Analytics({ days }: { days: number }) {
   return <section className="stack">
     <header className="overview-head">
       <h2><CalendarDays size={16}/>Aktivitas <span className="period">{series[0].date} – {series[days-1].date} WIB</span></h2>
-      <nav className="switch" aria-label="Periode grafik">{[7,30].map(n => <Link key={n} href={`/admin?hari=${n}`} aria-current={days === n ? 'page' : undefined}>{n} hari</Link>)}</nav>
+      <nav className="switch" aria-label="Periode grafik">{[7,30].map(n => <Link key={n} href={`/admin?hari=${n}`} scroll={false} aria-current={days === n ? 'page' : undefined}>{n} hari</Link>)}</nav>
     </header>
     <div className="plots motion-enter" key={days}>
       <article><h3><ChartColumn/>Percobaan harian</h3><Plot series={series}/>

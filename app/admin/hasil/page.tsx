@@ -899,6 +899,7 @@ export default async function Hasil({ searchParams }: { searchParams: Promise<Re
                   <Link
                     key={key}
                     href={phaseHref(key)}
+                    scroll={false}
                     aria-current={tahap === key ? "page" : undefined}
                     className={styles.segLink}
                   >
