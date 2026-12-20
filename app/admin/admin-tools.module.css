@@ -224,6 +224,7 @@
   font-size: 12px;
   font-weight: 780;
   min-height: 28px;
+  text-decoration: none;
   box-shadow: 2px 2px 0 var(--navy);
 }
 .ghostBtn:hover { background: var(--gold-bright); }
@@ -502,6 +503,7 @@
   display: grid;
   place-items: center;
   padding: 0;
+  text-decoration: none;
   transition: transform 110ms ease, background-color 110ms ease;
 }
 .qPill:hover { background: var(--sky-pale); transform: translate(-1px, -1px); }
@@ -757,7 +759,7 @@
   display: grid;
   gap: 4px;
 }
-.qStimulus strong, .qExplanation strong { font-size: 11.5px; font-weight: 850; text-transform: uppercase; letter-spacing: .05em; color: var(--navy-deep); }
+.qStimulus > strong, .qExplanation > strong { font-size: 11.5px; font-weight: 850; text-transform: uppercase; letter-spacing: .05em; color: var(--navy-deep); }
 .qPrompt { font-size: 14px; font-weight: 740; line-height: 1.55; color: var(--navy-deep); white-space: pre-wrap; }
 .qOptions { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .qOptRow {
@@ -957,4 +959,22 @@
   .segmented svg { flex: none; }
   .resultCell { justify-items: end; }
   .accordionBody { padding: 12px; }
+}
+
+/* Package Viewer & CRUD helpers */
+.viewerFilters {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.questionCard { scroll-margin-top: 84px; }
+.dangerBtn {
+  background: var(--coral) !important;
+  color: white !important;
+}
+.dangerBtn:hover:not(:disabled) {
+  background: #e5484d !important;
+}
+@media (max-width: 760px) {
+  .viewerFilters { grid-template-columns: minmax(0, 1fr); }
 }
