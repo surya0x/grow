@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PDFDocument } from 'pdf-lib';
-import { analyzeOutcomes, classifyTopicDomain, compareCycle, competencyBreakdown, countStatuses, describeAttempt, domainBreakdown, formatDuration, phaseAggregate, summarize, topicBreakdown, topicHeading, topicReviewLabel } from '../lib/results.ts';
+import { analyzeOutcomes, classifyCompetency, classifyTopicDomain, compareCycle, competencyBreakdown, countStatuses, describeAttempt, domainBreakdown, formatDuration, OFFICIAL_MATH_FRAMEWORK, phaseAggregate, summarize, topicBreakdown, topicHeading, topicReviewLabel } from '../lib/results.ts';
 import { buildReport } from '../lib/report.ts';
 import { buildAdminAttemptReport, buildAdminGroupReport, formatPdfPercent, pdfFilenameSlug } from '../lib/admin-report.ts';
 import { answerStatus } from '../app/murid/tryout/exam-data.ts';
@@ -198,12 +198,30 @@ test('competencyBreakdown maps sub-elements, exact question numbers, and descrip
   assert.match(bilangan.subelements[0].analysisText, /no\. 1, 2/);
 
   const aljabar = groups.find((g) => g.domain === 'Aljabar');
-  assert.equal(aljabar?.subelements[0].subelement, 'Fungsi');
-  assert.match(aljabar?.subelements[0].analysisText ?? '', /Belum dikuasai.*no\. 7/);
+  const fungsi = aljabar?.subelements.find((s) => s.subelement === 'Fungsi');
+  assert.ok(fungsi);
+  assert.match(fungsi.analysisText, /Belum dikuasai.*no\. 7/);
 
-  const data = groups.find((g) => g.domain === 'Data dan Peluang');
-  assert.equal(data?.subelements[0].subelement, 'Data');
-  assert.match(data?.subelements[0].analysisText ?? '', /Sudah dikuasai penuh.*no\. 27/);
+  const dataGroup = groups.find((g) => g.domain === 'Data dan Peluang');
+  assert.ok(dataGroup);
+  assert.deepEqual(dataGroup.subelements.map((s) => s.subelement), ['Data', 'Peluang']);
+  assert.match(dataGroup.subelements[0].analysisText, /Sudah dikuasai penuh.*no\. 27/);
+  assert.equal(dataGroup.subelements[1].total, 0);
+  assert.match(dataGroup.subelements[1].analysisText, /Belum ada soal yang diujikan/);
+
+  // Verify all 4 Elemen & 10 official Erlangga TKA SMP sub-elements are always present for Matematika
+  const totalOfficial = groups.reduce((sum, g) => sum + g.subelements.length, 0);
+  assert.equal(totalOfficial, OFFICIAL_MATH_FRAMEWORK.length);
+  assert.equal(totalOfficial, 10);
+
+  // Verify tricky Erlangga PDF sub-element classifications (no misclassifications!)
+  assert.equal(classifyCompetency('Jaring-jaring bangun ruang', 'Matematika').subelement, 'Objek Geometri');
+  assert.equal(classifyCompetency('Kesebangunan bangun datar', 'Matematika').subelement, 'Objek Geometri');
+  assert.equal(classifyCompetency('Luas dan keliling segitiga', 'Matematika').subelement, 'Pengukuran');
+  assert.equal(classifyCompetency('Frekuensi relatif kejadian tunggal', 'Matematika').subelement, 'Peluang');
+  assert.equal(classifyCompetency('Peluang kejadian tunggal', 'Matematika').subelement, 'Peluang');
+  assert.equal(classifyCompetency('Perbandingan senilai dan berbalik nilai', 'Matematika').subelement, 'Bilangan Real');
+  assert.equal(classifyCompetency('Perbandingan ukuran pemusatan data', 'Matematika').subelement, 'Data');
 });
 
 test('admin PDF reports render valid multi-section PDFs for both individual student and group analysis', async () => {

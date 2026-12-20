@@ -861,6 +861,7 @@
 }
 .compAnalysis[data-tone="ok"] { background: var(--leaf-pale); }
 .compAnalysis[data-tone="low"] { background: var(--coral-pale); }
+.compAnalysis[data-tone="none"] { background: var(--page); color: var(--muted); }
 
 .miniDots { display: flex; flex-wrap: wrap; gap: 6px; }
 .miniDot {

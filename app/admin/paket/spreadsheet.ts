@@ -430,7 +430,7 @@ export function buildTemplateRows(blueprint?: PackageBlueprint): TemplateRow[] {
     : Array.from({ length: QUESTION_COUNT }, (_, i) => ({
         number: i + 1,
         type: (i < 18 ? "single" : i < 24 ? "multiple" : "category") as QuestionType,
-        topic: i === 0 ? "Bilangan" : i === 1 ? "Aljabar" : i === 2 ? "Geometri" : "",
+        topic: i === 0 ? "Pecahan dan persentase" : i === 1 ? "Bentuk aljabar" : i === 2 ? "Objek geometri" : i === 29 ? "Peluang kejadian tunggal" : "",
       }));
 
   return slots.map((slot, i) => {
@@ -456,7 +456,7 @@ export function buildTemplateRows(blueprint?: PackageBlueprint): TemplateRow[] {
       return {
         nomor: 19,
         bentuk: "PG Kompleks",
-        topik: "Persamaan linear",
+        topik: "Faktorisasi prima bilangan asli",
         stimulus: "",
         pertanyaan: "Contoh: Pilih semua bilangan yang merupakan faktor dari 12.",
         opsi_a: "3",
@@ -472,7 +472,7 @@ export function buildTemplateRows(blueprint?: PackageBlueprint): TemplateRow[] {
       return {
         nomor: 25,
         bentuk: "Kategori",
-        topik: "Bangun datar",
+        topik: "Keliling dan luas bangun datar",
         stimulus: "Sebuah persegi panjang memiliki panjang 8 cm dan lebar 5 cm.",
         pertanyaan: "Tentukan apakah setiap pernyataan berikut Benar atau Salah.",
         opsi_a: "Keliling persegi panjang adalah 26 cm.",

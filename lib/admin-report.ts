@@ -579,14 +579,16 @@ class PdfBuilder {
         font: this.bold,
         color: C.navy,
       });
-      const statStr = cleanText(`${formatPdfPercent(group.accuracy)} (${group.correct}/${group.total} benar)`, this.supported);
+      const statStr = group.total > 0
+        ? cleanText(`${formatPdfPercent(group.accuracy)} (${group.correct}/${group.total} benar)`, this.supported)
+        : "Belum diujikan (0 soal)";
       const sw = this.bold.widthOfTextAtSize(statStr, 8.5);
       this.page.drawText(statStr, {
         x: PAGE_W - MARGIN - 8 - sw,
         y: gTop - 14.5,
         size: 8.5,
         font: this.bold,
-        color: tone.fg,
+        color: group.total > 0 ? tone.fg : C.muted,
       });
       this.y = gTop - 22;
       drawTableHead();
@@ -652,21 +654,38 @@ class PdfBuilder {
         }
 
         // Col 3: accuracy + status
-        const rowTone = masteryColors(item.accuracy);
-        this.page.drawText(formatPdfPercent(item.accuracy), {
-          x: MARGIN + colSub + colNo + 6,
-          y: rTop - 13,
-          size: 9.5,
-          font: this.bold,
-          color: rowTone.fg,
-        });
-        this.page.drawText(cleanText(`${item.correct}/${item.total} benar`, this.supported), {
-          x: MARGIN + colSub + colNo + 6,
-          y: rTop - 24,
-          size: 7.5,
-          font: this.regular,
-          color: C.muted,
-        });
+        if (item.total === 0) {
+          this.page.drawText("-", {
+            x: MARGIN + colSub + colNo + 6,
+            y: rTop - 13,
+            size: 9.5,
+            font: this.bold,
+            color: C.muted,
+          });
+          this.page.drawText("Belum diujikan", {
+            x: MARGIN + colSub + colNo + 6,
+            y: rTop - 24,
+            size: 7.5,
+            font: this.regular,
+            color: C.muted,
+          });
+        } else {
+          const rowTone = masteryColors(item.accuracy);
+          this.page.drawText(formatPdfPercent(item.accuracy), {
+            x: MARGIN + colSub + colNo + 6,
+            y: rTop - 13,
+            size: 9.5,
+            font: this.bold,
+            color: rowTone.fg,
+          });
+          this.page.drawText(cleanText(`${item.correct}/${item.total} benar`, this.supported), {
+            x: MARGIN + colSub + colNo + 6,
+            y: rTop - 24,
+            size: 7.5,
+            font: this.regular,
+            color: C.muted,
+          });
+        }
 
         // Col 4: descriptive analysis
         let dy = rTop - 12;

@@ -196,100 +196,142 @@ export type DomainCompetencyGroup = {
   subelements: SubElementAnalysis[];
 };
 
+const MATH_SPECS = {
+  bilanganReal: {
+    domain: "Bilangan",
+    subelement: "Bilangan Real",
+    competency:
+      "Memahami, mengaplikasikan, dan bernalar pada perbandingan & sifat-sifat bilangan, operasi aritmetika, estimasi/perkiraan hasil perhitungan, faktorisasi prima bilangan asli, rasio (skala, proporsi, laju perubahan), serta perbandingan senilai dan berbalik nilai.",
+  },
+  persamaanLinear: {
+    domain: "Aljabar",
+    subelement: "Persamaan dan Pertidaksamaan Linear",
+    competency:
+      "Memahami, mengaplikasikan, dan bernalar pada persamaan linear satu variabel, pertidaksamaan linear satu variabel, dan sistem persamaan linear dua variabel.",
+  },
+  bentukAljabar: {
+    domain: "Aljabar",
+    subelement: "Bentuk Aljabar",
+    competency:
+      "Memahami, mengaplikasikan, dan bernalar pada bentuk aljabar dan sifat-sifat operasinya (komutatif, asosiatif, dan distributif).",
+  },
+  fungsi: {
+    domain: "Aljabar",
+    subelement: "Fungsi",
+    competency:
+      "Memahami, mengaplikasikan, dan bernalar pada relasi dan fungsi (domain, kodomain, range), serta penyajiannya.",
+  },
+  barisanDeret: {
+    domain: "Aljabar",
+    subelement: "Barisan dan Deret",
+    competency:
+      "Memahami, mengaplikasikan, dan bernalar pada barisan berhingga bilangan dan deret berhingga bilangan.",
+  },
+  objekGeometri: {
+    domain: "Geometri dan Pengukuran",
+    subelement: "Objek Geometri",
+    competency:
+      "Memahami, mengaplikasikan, dan bernalar pada hubungan antar-sudut (dua garis berpotongan dan garis sejajar dipotong transversal termasuk sudut dalam segitiga), Teorema Pythagoras, kekongruenan dan kesebangunan bangun datar, serta jaring-jaring bangun ruang (prisma, tabung, limas, dan kerucut).",
+  },
+  transformasiGeometri: {
+    domain: "Geometri dan Pengukuran",
+    subelement: "Transformasi Geometri",
+    competency:
+      "Memahami, mengaplikasikan, dan bernalar pada transformasi tunggal (refleksi, translasi, rotasi, dan dilatasi) terhadap titik, garis, dan bangun datar pada bidang.",
+  },
+  pengukuran: {
+    domain: "Geometri dan Pengukuran",
+    subelement: "Pengukuran",
+    competency:
+      "Memahami, mengaplikasikan, dan bernalar pada keliling dan luas bangun datar (daerah segi banyak, lingkaran, dan gabungannya) serta luas permukaan dan volume bangun ruang (prisma, limas, dan bola).",
+  },
+  data: {
+    domain: "Data dan Peluang",
+    subelement: "Data",
+    competency:
+      "Memahami, mengaplikasikan, dan bernalar pada perumusan pertanyaan, penyajian & penginterpretasian data, penentuan/penaksiran rerata (mean), median, modus, jangkauan (range), serta perbandingan ukuran pemusatan dan penyebaran beberapa kelompok data.",
+  },
+  peluang: {
+    domain: "Data dan Peluang",
+    subelement: "Peluang",
+    competency:
+      "Memahami, mengaplikasikan, dan bernalar pada peluang dan frekuensi relatif dari kejadian tunggal.",
+  },
+} as const satisfies Record<string, CompetencySpec>;
+
+export const OFFICIAL_MATH_FRAMEWORK: CompetencySpec[] = [
+  MATH_SPECS.bilanganReal,
+  MATH_SPECS.persamaanLinear,
+  MATH_SPECS.bentukAljabar,
+  MATH_SPECS.fungsi,
+  MATH_SPECS.barisanDeret,
+  MATH_SPECS.objekGeometri,
+  MATH_SPECS.transformasiGeometri,
+  MATH_SPECS.pengukuran,
+  MATH_SPECS.data,
+  MATH_SPECS.peluang,
+];
+
 const COMPETENCY_RULES: { subject: "math" | "indo"; pattern: RegExp; spec: CompetencySpec }[] = [
-  // 4. Data dan Peluang (checked before Bilangan so "perbandingan data" maps to Data)
+  // 4. Data dan Peluang (checked before Bilangan so "perbandingan data" / "frekuensi relatif" never fall into Bilangan)
   {
     subject: "math",
-    pattern: /\b(peluang|probabilitas|frekuensi relatif|kejadian tunggal)\b/i,
-    spec: {
-      domain: "Data dan Peluang",
-      subelement: "Peluang",
-      competency: "Memahami, mengaplikasikan, dan bernalar pada peluang serta frekuensi relatif dari kejadian tunggal.",
-    },
+    pattern: /\b(peluang|probabilitas|frekuensi relatif|frekuensi harapan|kejadian tunggal|ruang sampel|titik sampel|kemungkinan|dadu|koin)\b/i,
+    spec: MATH_SPECS.peluang,
   },
   {
     subject: "math",
-    pattern: /\b(data|statistika|rata-rata|rerata|mean|median|modus|jangkauan|kuartil|diagram|grafik|tabel|interpretasi)\b/i,
-    spec: {
-      domain: "Data dan Peluang",
-      subelement: "Data",
-      competency: "Memahami, mengaplikasikan, dan bernalar pada penyajian & interpretasi data, ukuran pemusatan (rerata, median, modus), jangkauan, serta perbandingan beberapa kelompok data.",
-    },
+    pattern: /\b(data|statistika|rata-rata|rerata|mean|median|modus|jangkauan|kuartil|diagram|grafik|tabel|interpretasi|penginterpretasian|penyajian|pemusatan|penyebaran|perumusan pertanyaan|penaksiran)\b/i,
+    spec: MATH_SPECS.data,
   },
   // 3. Geometri dan Pengukuran
   {
     subject: "math",
-    pattern: /\b(transformasi|refleksi|translasi|rotasi|dilatasi)\b/i,
-    spec: {
-      domain: "Geometri dan Pengukuran",
-      subelement: "Transformasi Geometri",
-      competency: "Memahami, mengaplikasikan, dan bernalar pada transformasi tunggal (refleksi, translasi, rotasi, dan dilatasi) terhadap titik, garis, dan bangun datar.",
-    },
+    pattern: /\b(transformasi|refleksi|translasi|rotasi|dilatasi|pencerminan|pergeseran|perputaran)\b/i,
+    spec: MATH_SPECS.transformasiGeometri,
+  },
+  // Unambiguous Objek Geometri terms checked BEFORE Pengukuran so "Jaring-jaring bangun ruang" and "Kesebangunan bangun datar" map to Objek Geometri
+  {
+    subject: "math",
+    pattern: /\b(jaring-jaring|kesebangunan|kekongruenan|sebangun|kongruen|pythagoras|transversal|antar-sudut|garis sejajar|berpotongan)\b/i,
+    spec: MATH_SPECS.objekGeometri,
   },
   {
     subject: "math",
-    pattern: /\b(luas|keliling|volume|pengukuran|permukaan|bangun datar|bangun ruang|kubus|balok|tabung|kerucut|bola|prisma|limas|lingkaran)\b/i,
-    spec: {
-      domain: "Geometri dan Pengukuran",
-      subelement: "Pengukuran",
-      competency: "Memahami, mengaplikasikan, dan bernalar pada keliling dan luas bangun datar (segi banyak, lingkaran, gabungan) serta luas permukaan dan volume bangun ruang.",
-    },
+    pattern: /\b(luas|keliling|volume|pengukuran|permukaan|kapasitas|segi banyak)\b/i,
+    spec: MATH_SPECS.pengukuran,
   },
   {
     subject: "math",
-    pattern: /\b(sudut|segitiga|pythagoras|kesebangunan|kekongruenan|sebangun|kongruen|jaring-jaring|geometri|garis|transversal)\b/i,
-    spec: {
-      domain: "Geometri dan Pengukuran",
-      subelement: "Objek Geometri",
-      competency: "Memahami, mengaplikasikan, dan bernalar pada hubungan antar-sudut (termasuk sudut dalam segitiga), Teorema Pythagoras, kekongruenan dan kesebangunan bangun datar, serta jaring-jaring bangun ruang.",
-    },
+    pattern: /\b(sudut|segitiga|geometri|garis|bangun datar|bangun ruang|kubus|balok|tabung|kerucut|bola|prisma|limas|lingkaran)\b/i,
+    spec: MATH_SPECS.objekGeometri,
   },
   // 2. Aljabar
   {
     subject: "math",
-    pattern: /\b(barisan|deret|pola bilangan)\b/i,
-    spec: {
-      domain: "Aljabar",
-      subelement: "Barisan dan Deret",
-      competency: "Memahami, mengaplikasikan, dan bernalar pada barisan berhingga bilangan dan deret berhingga bilangan.",
-    },
+    pattern: /\b(barisan|deret|pola bilangan|suku ke-n)\b/i,
+    spec: MATH_SPECS.barisanDeret,
   },
   {
     subject: "math",
-    pattern: /\b(fungsi|relasi|domain|kodomain|range|gradien)\b/i,
-    spec: {
-      domain: "Aljabar",
-      subelement: "Fungsi",
-      competency: "Memahami, mengaplikasikan, dan bernalar pada relasi dan fungsi (domain, kodomain, range), fungsi linear, serta penyajiannya.",
-    },
+    pattern: /\b(fungsi|relasi|domain|kodomain|range|gradien|korespondensi|pemetaan)\b/i,
+    spec: MATH_SPECS.fungsi,
   },
   {
     subject: "math",
-    pattern: /\b(persamaan|pertidaksamaan|spldv)\b/i,
-    spec: {
-      domain: "Aljabar",
-      subelement: "Persamaan dan Pertidaksamaan Linear",
-      competency: "Memahami, mengaplikasikan, dan bernalar pada persamaan linear satu variabel, pertidaksamaan linear satu variabel, dan sistem persamaan linear dua variabel.",
-    },
+    pattern: /\b(persamaan|pertidaksamaan|spldv|plsv|ptlsv)\b/i,
+    spec: MATH_SPECS.persamaanLinear,
   },
   {
     subject: "math",
-    pattern: /\b(aljabar|variabel|komutatif|asosiatif|distributif)\b/i,
-    spec: {
-      domain: "Aljabar",
-      subelement: "Bentuk Aljabar",
-      competency: "Memahami, mengaplikasikan, dan bernalar pada bentuk aljabar dan sifat-sifat operasinya (komutatif, asosiatif, dan distributif).",
-    },
+    pattern: /\b(aljabar|variabel|komutatif|asosiatif|distributif|koefisien|konstanta|pemfaktoran)\b/i,
+    spec: MATH_SPECS.bentukAljabar,
   },
   // 1. Bilangan
   {
     subject: "math",
-    pattern: /\b(bilangan|pecahan|persen|persentase|rasio|perbandingan|skala|kelipatan|kpk|fpb|faktor|pangkat|akar|estimasi|aritmetika|diskon|bunga|desimal|bulat)\b/i,
-    spec: {
-      domain: "Bilangan",
-      subelement: "Bilangan Real",
-      competency: "Memahami, mengaplikasikan, dan bernalar pada perbandingan & sifat bilangan, operasi aritmetika, estimasi perhitungan, faktorisasi prima, rasio (skala, proporsi, laju perubahan), serta perbandingan senilai dan berbalik nilai.",
-    },
+    pattern: /\b(bilangan|pecahan|persen|persentase|rasio|perbandingan|skala|proporsi|laju perubahan|senilai|berbalik nilai|kelipatan|kpk|fpb|faktor|faktorisasi|pangkat|akar|estimasi|perkiraan|aritmetika|diskon|bunga|desimal|bulat)\b/i,
+    spec: MATH_SPECS.bilanganReal,
   },
   // Bahasa Indonesia
   {
@@ -464,7 +506,7 @@ function describeSubElement(entry: {
   subtopics: SubTopicDetail[];
 }): string {
   const pctNum = Math.round(entry.accuracy);
-  if (entry.total === 0) return "Belum ada soal yang diujikan pada sub-elemen ini.";
+  if (entry.total === 0) return "Belum ada soal yang diujikan pada sub-elemen ini dalam paket tryout ini.";
   if (entry.correct === entry.total) {
     const mastered = entry.subtopics.map((s) => `${s.name} (${formatNumberList(s.correctNumbers)})`);
     return `Sudah dikuasai penuh (${entry.correct}/${entry.total} benar · 100%) pada ${joinList(mastered)}.`;
@@ -510,6 +552,23 @@ export function competencyBreakdown(items: ResultItem[], subject?: string): Doma
       subtopicMap: Map<string, { name: string; correct: number; wrong: number; empty: number; total: number; numbers: Set<number>; correctNumbers: Set<number>; reviewNumbers: Set<number> }>;
     }
   >();
+
+  // Always include all 10 official TKA SMP Matematika sub-elements (including Peluang under Data dan Peluang)
+  if (items.length > 0 && subject !== "Bahasa Indonesia") {
+    for (const spec of OFFICIAL_MATH_FRAMEWORK) {
+      const key = `${spec.domain}::${spec.subelement}`;
+      subMap.set(key, {
+        spec,
+        correct: 0,
+        wrong: 0,
+        empty: 0,
+        review: 0,
+        total: 0,
+        questions: [],
+        subtopicMap: new Map(),
+      });
+    }
+  }
 
   items.forEach((item, index) => {
     const num = item.number ?? index + 1;

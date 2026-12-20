@@ -263,7 +263,7 @@ function CompetencySection({
                 <span>{d.domain}</span>
                 <small className="muted">{d.total} soal</small>
               </div>
-              <strong>{pct(d.accuracy)}</strong>
+              <strong>{d.total > 0 ? pct(d.accuracy) : "—"}</strong>
               <div className={styles.splitBar} aria-hidden="true">
                 <span className={styles.segCorrect} style={{ width: `${d.accuracy}%` }} />
                 <span className={styles.segWrong} style={{ width: `${wrongPct}%` }} />
@@ -282,17 +282,18 @@ function CompetencySection({
       <div className={styles.domainGroups}>
         {groups.map((d, dIdx) => {
           const wrongPct = d.total ? (100 * d.wrong) / d.total : 0;
+          const testedSubs = d.subelements.filter((s) => s.total > 0).length;
           return (
             <div key={d.domain} className={styles.domainCard}>
               <div className={styles.domainCardHead}>
                 <div>
                   <h3>{dIdx + 1}. {d.domain}</h3>
                   <p className="muted" style={{ fontSize: 12.5 }}>
-                    {d.subelements.length} sub-elemen · {d.correct} benar, {d.wrong} salah{d.empty > 0 ? `, ${d.empty} kosong` : ""} dari {d.total} soal
+                    {d.subelements.length} sub-elemen{testedSubs < d.subelements.length ? ` (${testedSubs} diujikan)` : ""} · {d.total > 0 ? `${d.correct} benar, ${d.wrong} salah${d.empty > 0 ? `, ${d.empty} kosong` : ""} dari ${d.total} soal` : "Belum ada soal pada paket ini"}
                   </p>
                 </div>
                 <div className={styles.domainRight}>
-                  <strong>{pct(d.accuracy)}</strong>
+                  <strong>{d.total > 0 ? pct(d.accuracy) : "—"}</strong>
                   <div className={styles.splitBar} style={{ width: 96 }} aria-hidden="true">
                     <span className={styles.segCorrect} style={{ width: `${d.accuracy}%` }} />
                     <span className={styles.segWrong} style={{ width: `${wrongPct}%` }} />
@@ -313,58 +314,76 @@ function CompetencySection({
                   <tbody>
                     {d.subelements.map((sub) => {
                       const subWrongPct = sub.total ? (100 * sub.wrong) / sub.total : 0;
+                      const untested = sub.total === 0;
                       return (
                         <tr key={sub.subelement}>
                           <th scope="row" className={styles.subCol}>
                             <strong>{sub.subelement}</strong>
-                            <ul className={styles.subTags}>
-                              {sub.subtopics.map((st) => (
-                                <li key={st.name}>
-                                  <span>{st.name}</span>
-                                  <small>{st.correct}/{st.total}</small>
-                                </li>
-                              ))}
-                            </ul>
+                            {sub.subtopics.length > 0 ? (
+                              <ul className={styles.subTags}>
+                                {sub.subtopics.map((st) => (
+                                  <li key={st.name}>
+                                    <span>{st.name}</span>
+                                    <small>{st.correct}/{st.total}</small>
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <p className="muted" style={{ fontSize: 12, marginTop: 6, fontWeight: 550 }}>
+                                Belum ada soal pada paket ini
+                              </p>
+                            )}
                           </th>
                           <td className={styles.compCol} data-label="Kompetensi & Analisis">
                             <p className={styles.compSpec}>{sub.competency}</p>
                             <p
                               className={styles.compAnalysis}
-                              data-tone={sub.review === 0 ? "ok" : sub.correct === 0 ? "low" : "mid"}
+                              data-tone={untested ? "none" : sub.review === 0 ? "ok" : sub.correct === 0 ? "low" : "mid"}
                             >
                               {sub.analysisText}
                             </p>
                           </td>
                           <td className={styles.numCol} data-label="Nomor Soal">
-                            <div className={styles.miniDots}>
-                              {perStudent
-                                ? sub.questions.map((q) => (
-                                    <span
-                                      key={`${q.number}-${q.topic}`}
-                                      className={styles.miniDot}
-                                      data-status={q.status}
-                                      title={`Soal ${q.number} · ${q.topic} · ${statusLabel[q.status]}`}
-                                      aria-label={`Soal ${q.number}, ${statusLabel[q.status]}`}
-                                    >
-                                      {q.number}
-                                    </span>
-                                  ))
-                                : sub.questionNumbers.map((num) => (
-                                    <span key={num} className={styles.numPill}>No. {num}</span>
-                                  ))}
-                            </div>
+                            {untested ? (
+                              <span className={styles.chip}>Belum diujikan</span>
+                            ) : (
+                              <div className={styles.miniDots}>
+                                {perStudent
+                                  ? sub.questions.map((q) => (
+                                      <span
+                                        key={`${q.number}-${q.topic}`}
+                                        className={styles.miniDot}
+                                        data-status={q.status}
+                                        title={`Soal ${q.number} · ${q.topic} · ${statusLabel[q.status]}`}
+                                        aria-label={`Soal ${q.number}, ${statusLabel[q.status]}`}
+                                      >
+                                        {q.number}
+                                      </span>
+                                    ))
+                                  : sub.questionNumbers.map((num) => (
+                                      <span key={num} className={styles.numPill}>No. {num}</span>
+                                    ))}
+                              </div>
+                            )}
                           </td>
                           <td className={styles.scoreCol} data-label="Capaian">
-                            <div className={styles.compScore}>
-                              <strong>{pct(sub.accuracy)}</strong>
-                              <div className={styles.splitBar} aria-hidden="true">
-                                <span className={styles.segCorrect} style={{ width: `${sub.accuracy}%` }} />
-                                <span className={styles.segWrong} style={{ width: `${subWrongPct}%` }} />
+                            {untested ? (
+                              <div className={styles.compScore}>
+                                <strong className="muted">—</strong>
+                                <small className="muted">0 soal pada paket ini</small>
                               </div>
-                              <small className="muted">
-                                <b className={styles.valCorrect}>{sub.correct}</b> benar · <b className={styles.valWrong}>{sub.wrong}</b> salah{sub.empty > 0 ? ` · ${sub.empty} kosong` : ""}
-                              </small>
-                            </div>
+                            ) : (
+                              <div className={styles.compScore}>
+                                <strong>{pct(sub.accuracy)}</strong>
+                                <div className={styles.splitBar} aria-hidden="true">
+                                  <span className={styles.segCorrect} style={{ width: `${sub.accuracy}%` }} />
+                                  <span className={styles.segWrong} style={{ width: `${subWrongPct}%` }} />
+                                </div>
+                                <small className="muted">
+                                  <b className={styles.valCorrect}>{sub.correct}</b> benar · <b className={styles.valWrong}>{sub.wrong}</b> salah{sub.empty > 0 ? ` · ${sub.empty} kosong` : ""}
+                                </small>
+                              </div>
+                            )}
                           </td>
                         </tr>
                       );
