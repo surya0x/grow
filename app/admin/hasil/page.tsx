@@ -595,8 +595,13 @@ async function AttemptDetail({
 
         <section className="card stack" aria-labelledby="topik-perlu-diulang">
           <div className={styles.headingRow}>
-            <h2 id="topik-perlu-diulang">Topik yang perlu diulang</h2>
-            <span className={styles.chip}>{weakTopicsList.length} topik</span>
+            <div>
+              <h2 id="topik-perlu-diulang">Topik yang perlu diulang</h2>
+              <p className="muted" style={{ fontSize: 12, marginTop: 2 }}>
+                Diurutkan dari akurasi terendah dan jumlah soal salah/kosong terbanyak.
+              </p>
+            </div>
+            <span className={styles.chip}>{weakTopicsList.length} dari {topics.length} topik</span>
           </div>
           {!counts.hasAnswered ? (
             <p className="muted">{noWeakTopics(false)}</p>
@@ -607,23 +612,60 @@ async function AttemptDetail({
               <p>Seluruh soal dijawab dengan benar.</p>
             </div>
           ) : (
-            <ul className={styles.breakdownBars}>
-              {weakTopicsList.slice(0, 8).map((t) => {
-                const wrongPct = t.total ? (100 * t.wrong) / t.total : 0;
-                return (
-                  <li key={t.name}>
-                    <div className={styles.breakdownHead}>
-                      <strong>{t.name}</strong>
-                      <span>{t.correct}/{t.total} benar</span>
-                    </div>
-                    <div className={styles.splitBar} aria-hidden="true">
-                      <span className={styles.segCorrect} style={{ width: `${t.accuracy}%` }} />
-                      <span className={styles.segWrong} style={{ width: `${wrongPct}%` }} />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+            <>
+              <ul className={styles.breakdownBars}>
+                {weakTopicsList.slice(0, 6).map((t) => {
+                  const wrongPct = t.total ? (100 * t.wrong) / t.total : 0;
+                  return (
+                    <li key={t.name}>
+                      <div className={styles.breakdownHead}>
+                        <strong>{t.name}</strong>
+                        <span>
+                          <b className={styles.valCorrect}>{t.correct}</b>/{t.total} benar
+                          {t.wrong > 0 ? <> · <b className={styles.valWrong}>{t.wrong}</b> salah</> : null}
+                          {t.empty > 0 ? ` · ${t.empty} kosong` : ""}
+                        </span>
+                      </div>
+                      <div className={styles.splitBar} aria-hidden="true">
+                        <span className={styles.segCorrect} style={{ width: `${t.accuracy}%` }} />
+                        <span className={styles.segWrong} style={{ width: `${wrongPct}%` }} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              {weakTopicsList.length > 6 && (
+                <details className={styles.accordion}>
+                  <summary>
+                    <span>Lihat {weakTopicsList.length - 6} topik lainnya yang perlu diulang</span>
+                    <ChevronDown size={15} className={styles.accordionChevron} />
+                  </summary>
+                  <div className={styles.accordionBody}>
+                    <ul className={styles.breakdownBars}>
+                      {weakTopicsList.slice(6).map((t) => {
+                        const wrongPct = t.total ? (100 * t.wrong) / t.total : 0;
+                        return (
+                          <li key={t.name}>
+                            <div className={styles.breakdownHead}>
+                              <strong>{t.name}</strong>
+                              <span>
+                                <b className={styles.valCorrect}>{t.correct}</b>/{t.total} benar
+                                {t.wrong > 0 ? <> · <b className={styles.valWrong}>{t.wrong}</b> salah</> : null}
+                                {t.empty > 0 ? ` · ${t.empty} kosong` : ""}
+                              </span>
+                            </div>
+                            <div className={styles.splitBar} aria-hidden="true">
+                              <span className={styles.segCorrect} style={{ width: `${t.accuracy}%` }} />
+                              <span className={styles.segWrong} style={{ width: `${wrongPct}%` }} />
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                </details>
+              )}
+            </>
           )}
         </section>
       </div>

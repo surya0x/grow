@@ -265,3 +265,50 @@ test('admin PDF reports render valid multi-section PDFs for both individual stud
   assert.equal(formatPdfPercent(33.333333333333336), '33,33%');
   assert.equal(formatPdfPercent(25), '25%');
 });
+
+test('audit fixes: topicBreakdown prioritizes 0/3 over 0/1, competency analysis cites only missed question numbers, and narrative handles ties & singular grammar', () => {
+  const items = [
+    { number: 1, type: 'single', topic: 'Bentuk aljabar', status: 'wrong' },
+    { number: 2, type: 'single', topic: 'Volume bangun ruang', status: 'wrong' },
+    { number: 3, type: 'single', topic: 'Volume bangun ruang', status: 'wrong' },
+    { number: 4, type: 'single', topic: 'Volume bangun ruang', status: 'wrong' },
+    { number: 5, type: 'multiple', topic: 'Barisan dan deret', status: 'correct' },
+    { number: 6, type: 'multiple', topic: 'Barisan dan deret', status: 'wrong' },
+    { number: 7, type: 'category', topic: 'Kelipatan persekutuan terkecil', status: 'correct' },
+    { number: 8, type: 'category', topic: 'Pecahan dan persentase', status: 'wrong' },
+  ];
+
+  // 1) Volume bangun ruang (0/3) must rank before Bentuk aljabar (0/1) and Pecahan (0/1)
+  const topics = topicBreakdown(items, 'Matematika');
+  assert.equal(topics[0].name, 'Volume bangun ruang');
+  assert.equal(topics[0].review, 3);
+
+  // 2) Barisan dan deret (1/2: #5 correct, #6 wrong) must ONLY cite #6 under "perlu penguatan", and #5 under "Sudah tepat"
+  const comps = competencyBreakdown(items, 'Matematika');
+  const aljabar = comps.find((g) => g.domain === 'Aljabar');
+  const barisan = aljabar?.subelements.find((s) => s.subelement === 'Barisan dan Deret');
+  assert.ok(barisan);
+  assert.match(barisan.analysisText, /Sudah tepat pada no\. 5/);
+  assert.match(barisan.analysisText, /perlu penguatan pada Barisan dan deret \(no\. 6\)/);
+  assert.doesNotMatch(barisan.analysisText, /perlu penguatan.*no\. 5/);
+
+  // 3) Single mastered topic uses "yaitu" (not "antara lain"), and tied lowest formats (multiple & category at 50% vs single at 0%)
+  const desc = describeAttempt({
+    id: 'a-audit', user_id: 'u-1', title: 'Paket 01', subject: 'Matematika', phase: 'awal',
+    started_at: '2026-12-20T05:00:00Z', finished_at: '2026-12-20T05:30:00Z', finish_reason: 'manual',
+    result: items,
+  }, 'Budi');
+  assert.ok(desc.narrative.findings.some((f) => f.includes('1 topik sudah tuntas 100%, yaitu Kelipatan persekutuan terkecil.')));
+
+  // Tied lowest format test (multiple & category both 0%)
+  const tiedDesc = describeAttempt({
+    id: 'a-tie', user_id: 'u-1', title: 'Paket 01', subject: 'Matematika', phase: 'awal',
+    started_at: '2026-12-20T05:00:00Z', finished_at: '2026-12-20T05:30:00Z', finish_reason: 'manual',
+    result: [
+      { number: 1, type: 'single', topic: 'Bilangan', status: 'correct' },
+      { number: 2, type: 'multiple', topic: 'Aljabar', status: 'wrong' },
+      { number: 3, type: 'category', topic: 'Geometri', status: 'wrong' },
+    ],
+  }, 'Budi');
+  assert.ok(tiedDesc.narrative.recommendations.some((r) => r.includes('PG Kompleks / MCMA dan PG Kompleks Kategori')));
+});

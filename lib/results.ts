@@ -165,6 +165,8 @@ export type SubTopicDetail = {
   total: number;
   accuracy: number;
   numbers: number[];
+  correctNumbers: number[];
+  reviewNumbers: number[];
 };
 
 export type SubElementAnalysis = {
@@ -405,7 +407,7 @@ export function topicBreakdown(items: ResultItem[], subject?: string): TopicBrea
     ...entry,
     accuracy: entry.total ? (100 * entry.correct) / entry.total : 0,
   }));
-  list.sort((a, b) => b.review * a.total - a.review * b.total || a.name.localeCompare(b.name, "id"));
+  list.sort((a, b) => b.review * a.total - a.review * b.total || b.review - a.review || a.name.localeCompare(b.name, "id"));
   return list;
 }
 
@@ -464,14 +466,17 @@ function describeSubElement(entry: {
   const pctNum = Math.round(entry.accuracy);
   if (entry.total === 0) return "Belum ada soal yang diujikan pada sub-elemen ini.";
   if (entry.correct === entry.total) {
-    const mastered = entry.subtopics.map((s) => `${s.name} (${formatNumberList(s.numbers)})`);
+    const mastered = entry.subtopics.map((s) => `${s.name} (${formatNumberList(s.correctNumbers)})`);
     return `Sudah dikuasai penuh (${entry.correct}/${entry.total} benar · 100%) pada ${joinList(mastered)}.`;
   }
   const masteredSubs = entry.subtopics.filter((s) => s.correct === s.total);
   const weakSubs = entry.subtopics
     .filter((s) => s.correct < s.total)
-    .sort((a, b) => a.accuracy - b.accuracy || b.total - a.total);
-  const weakDesc = weakSubs.map((s) => `${s.name} (${formatNumberList(s.numbers)})`);
+    .sort((a, b) => a.accuracy - b.accuracy || (b.wrong + b.empty) - (a.wrong + a.empty) || a.name.localeCompare(b.name, "id"));
+  const weakDesc = weakSubs.map((s) => {
+    const missedList = formatNumberList(s.reviewNumbers);
+    return missedList ? `${s.name} (${missedList})` : s.name;
+  });
 
   if (entry.correct === 0) {
     const reason = entry.empty === entry.total
@@ -482,9 +487,12 @@ function describeSubElement(entry: {
     return `Belum dikuasai (0/${entry.total} benar · 0%). Seluruh soal pada ${joinList(weakDesc)} ${reason} dan menjadi prioritas pendampingan.`;
   }
 
+  const allCorrectNums = entry.subtopics.flatMap((s) => s.correctNumbers);
   const goodPart = masteredSubs.length > 0
-    ? `Sudah tuntas pada ${joinList(masteredSubs.map((s) => `${s.name} (${formatNumberList(s.numbers)})`))}`
-    : `Sebagian soal sudah tepat (${entry.correct}/${entry.total} benar)`;
+    ? `Sudah tuntas pada ${joinList(masteredSubs.map((s) => `${s.name} (${formatNumberList(s.correctNumbers)})`))}`
+    : allCorrectNums.length > 0
+      ? `Sudah tepat pada ${formatNumberList(allCorrectNums)} (${entry.correct}/${entry.total} benar)`
+      : `Sebagian soal sudah tepat (${entry.correct}/${entry.total} benar)`;
   return `Dikuasai sebagian (${pctNum}% · ${entry.correct}/${entry.total} benar). ${goodPart}, namun perlu penguatan pada ${joinList(weakDesc)}.`;
 }
 
@@ -499,7 +507,7 @@ export function competencyBreakdown(items: ResultItem[], subject?: string): Doma
       review: number;
       total: number;
       questions: QuestionRef[];
-      subtopicMap: Map<string, { name: string; correct: number; wrong: number; empty: number; total: number; numbers: Set<number> }>;
+      subtopicMap: Map<string, { name: string; correct: number; wrong: number; empty: number; total: number; numbers: Set<number>; correctNumbers: Set<number>; reviewNumbers: Set<number> }>;
     }
   >();
 
@@ -532,13 +540,18 @@ export function competencyBreakdown(items: ResultItem[], subject?: string): Doma
 
     let st = entry.subtopicMap.get(item.topic);
     if (!st) {
-      st = { name: item.topic, correct: 0, wrong: 0, empty: 0, total: 0, numbers: new Set() };
+      st = { name: item.topic, correct: 0, wrong: 0, empty: 0, total: 0, numbers: new Set(), correctNumbers: new Set(), reviewNumbers: new Set() };
       entry.subtopicMap.set(item.topic, st);
     }
     st.total++;
-    if (item.status === "correct") st.correct++;
-    else if (item.status === "wrong") st.wrong++;
-    else st.empty++;
+    if (item.status === "correct") {
+      st.correct++;
+      st.correctNumbers.add(num);
+    } else {
+      st.reviewNumbers.add(num);
+      if (item.status === "wrong") st.wrong++;
+      else st.empty++;
+    }
     st.numbers.add(num);
   });
 
@@ -552,6 +565,8 @@ export function competencyBreakdown(items: ResultItem[], subject?: string): Doma
       total: st.total,
       accuracy: st.total ? (100 * st.correct) / st.total : 0,
       numbers: [...st.numbers].sort((a, b) => a - b),
+      correctNumbers: [...st.correctNumbers].sort((a, b) => a - b),
+      reviewNumbers: [...st.reviewNumbers].sort((a, b) => a - b),
     })).sort((a, b) => (a.numbers[0] ?? 999) - (b.numbers[0] ?? 999));
 
     const accuracy = entry.total ? (100 * entry.correct) / entry.total : 0;
@@ -815,11 +830,13 @@ function buildNarrative(params: {
 
   if (formatStats.length > 0) {
     const byAcc = [...formatStats].sort((a, b) => a.accuracy - b.accuracy);
-    const hardest = byAcc[0];
+    const minAcc = byAcc[0].accuracy;
+    const hardestList = byAcc.filter((f) => Math.abs(f.accuracy - minAcc) < 0.01);
+    const hardestNames = joinList(hardestList.map((f) => f.label));
     const summaryParts = formatStats.map((f) => `${f.label} ${Math.round(f.accuracy)}% (${f.correct}/${f.total})`);
-    findings.push(`Berdasarkan bentuk soal, akurasi tercatat pada ${summaryParts.join(", ")} — bentuk tersulit saat ini adalah ${hardest.label}.`);
-    if (hardest.accuracy < 60) {
-      recommendations.push(`Perbanyak latihan khusus pada bentuk ${hardest.label} (saat ini ${Math.round(hardest.accuracy)}% benar), terutama ketelitian verifikasi tiap opsi/pernyataan.`);
+    findings.push(`Berdasarkan bentuk soal, akurasi tercatat pada ${summaryParts.join(", ")} — bentuk tersulit saat ini adalah ${hardestNames}.`);
+    if (minAcc < 60) {
+      recommendations.push(`Perbanyak latihan khusus pada bentuk ${hardestNames} (saat ini ${Math.round(minAcc)}% benar), terutama ketelitian verifikasi tiap opsi/pernyataan.`);
     }
   }
 
@@ -1027,7 +1044,7 @@ export function describeAttempt(
 ) {
   const counts = countStatuses(sample.result);
   const points = score({ correct: counts.correct, total: counts.total });
-  const topics = topicBreakdown(sample.result);
+  const topics = topicBreakdown(sample.result, sample.subject);
   const weak = topics.filter((t) => t.review > 0);
   const mastered = topics.filter((t) => t.review === 0);
   const durationSeconds = sample.started_at
@@ -1084,20 +1101,24 @@ export function describeAttempt(
   }
 
   if (formatStats.length > 0 && counts.hasAnswered) {
-    const hardest = [...formatStats].sort((a, b) => a.accuracy - b.accuracy)[0];
+    const byAcc = [...formatStats].sort((a, b) => a.accuracy - b.accuracy);
+    const minAcc = byAcc[0].accuracy;
+    const hardestList = byAcc.filter((f) => Math.abs(f.accuracy - minAcc) < 0.01);
+    const hardestNames = joinList(hardestList.map((f) => f.label));
     findings.push(`Capaian per bentuk soal: ${formatStats.map((f) => `${f.label} ${Math.round(f.accuracy)}% (${f.correct}/${f.total})`).join(", ")}.`);
-    if (hardest.accuracy < 60) {
-      recommendations.push(`Latih strategi khusus menjawab ${hardest.label} yang masih ${Math.round(hardest.accuracy)}% benar.`);
+    if (minAcc < 60) {
+      recommendations.push(`Latih strategi khusus menjawab ${hardestNames} yang masih ${Math.round(minAcc)}% benar.`);
     }
   }
 
   if (weak.length > 0 && counts.hasAnswered) {
-    const priority = [...weak].sort((a, b) => a.accuracy - b.accuracy || b.review - a.review).slice(0, 3);
+    const priority = weak.slice(0, 3);
     findings.push(`Terdapat ${weak.length} dari ${topics.length} topik yang perlu diulang; prioritas utama pada ${joinList(priority.map((t) => `${t.name} (${t.correct}/${t.total})`))}.`);
     recommendations.push(`Fokuskan pembahasan ulang pada materi ${joinList(priority.map((t) => t.name))}.`);
   }
   if (mastered.length > 0 && counts.hasAnswered) {
-    findings.push(`${mastered.length} topik sudah tuntas 100%, antara lain ${joinList(mastered.slice(0, 3).map((t) => t.name))}.`);
+    const connector = mastered.length <= 3 ? "yaitu" : "antara lain";
+    findings.push(`${mastered.length} topik sudah tuntas 100%, ${connector} ${joinList(mastered.slice(0, 3).map((t) => t.name))}.`);
   }
   if (recommendations.length === 0) {
     recommendations.push("Pertahankan capaian dan lanjutkan ke paket latihan atau evaluasi tahap berikutnya.");
