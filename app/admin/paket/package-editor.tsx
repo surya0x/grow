@@ -1,5 +1,7 @@
 "use client";
 
+import { QuestionImageField } from "./question-image-field";
+
 import { useActionState, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
@@ -37,12 +39,14 @@ export function PackageEditor({
       type: it.type,
       topic: it.topic,
       stimulus: it.stimulus ?? "",
+      imageId: it.imageId,
       prompt: it.prompt,
       options: [...it.options],
       key: [...it.key],
       explanation: it.explanation,
     })),
   );
+  const [uploading, setUploading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(() => {
     const idx = Math.floor(initialQuestion) - 1;
     return idx >= 0 && idx < pkg.items.length ? idx : 0;
@@ -60,6 +64,7 @@ export function PackageEditor({
           type: it.type,
           topic: it.topic,
           ...(it.stimulus ? { stimulus: it.stimulus } : {}),
+          imageId: it.imageId,
           prompt: it.prompt,
           options: it.options,
           key: it.key,
@@ -173,6 +178,7 @@ export function PackageEditor({
           type: it.type,
           topic: it.topic,
           stimulus: it.stimulus ?? "",
+          imageId: it.imageId,
           prompt: it.prompt,
           options: [...it.options],
           key: [...it.key],
@@ -205,6 +211,7 @@ export function PackageEditor({
 
   return (
     <form action={formAction} onSubmit={handleSubmit} className="stack">
+      <fieldset disabled={uploading || pending} style={{ display: "contents" }}>
       <input type="hidden" name="json" value={payload} />
 
       {(usageCount.cycles > 0 || usageCount.attempts > 0) && (
@@ -359,6 +366,9 @@ export function PackageEditor({
               />
             </label>
 
+            <QuestionImageField key={activeIndex} item={currentItem} uploading={uploading}
+              setUploading={setUploading} onChange={(imageId) => updateItem({ imageId })} />
+
             <div className="stack" style={{ gap: 8 }}>
               <div className={styles.headingRow}>
                 <strong style={{ fontSize: 13 }}>
@@ -467,6 +477,7 @@ export function PackageEditor({
           Batal
         </Link>
       </div>
+      </fieldset>
     </form>
   );
 }

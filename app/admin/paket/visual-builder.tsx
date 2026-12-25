@@ -1,5 +1,7 @@
 "use client";
 
+import { QuestionImageField } from "./question-image-field";
+
 import { useActionState, useState, type FormEvent } from "react";
 import {
   AlertCircle, Check, CheckCircle2, ChevronLeft, ChevronRight, FileText, Plus, RotateCcw, Sparkles, Trash2, UploadCloud,
@@ -39,6 +41,7 @@ export function VisualBuilder({
   onResetDraft,
 }: Props) {
   const [state, action, pending] = useActionState(publishPackage, "");
+  const [uploading, setUploading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [showStimulus, setShowStimulus] = useState<Record<number, boolean>>({});
   const [reviewed, setReviewed] = useState(false);
@@ -138,6 +141,7 @@ export function VisualBuilder({
 
   return (
     <form action={action} onSubmit={handleSubmit} className="stack">
+      <fieldset disabled={uploading || pending} style={{ display: "contents" }}>
       <input type="hidden" name="json" value={generatedJson} />
 
       {/* Package metadata + optional blueprint copier */}
@@ -385,6 +389,9 @@ export function VisualBuilder({
           />
         </label>
 
+        <QuestionImageField key={activeIndex} item={current} uploading={uploading}
+          setUploading={setUploading} onChange={(imageId) => updateItem({ imageId })} />
+
         {/* Options & interactive answer key picker */}
         <div className="stack" style={{ gap: 8 }}>
           <div className={styles.headingRow}>
@@ -524,6 +531,7 @@ export function VisualBuilder({
           {pending ? "Menerbitkan…" : "Terbitkan paket baru"}
         </button>
       </div>
+      </fieldset>
     </form>
   );
 }

@@ -98,3 +98,15 @@ test('parseSpreadsheetRows reports clear Indonesian errors for malformed rows an
   const templateRows = parseCsv(templateCsv);
   assert.equal(templateRows.length, 31); // header + 30 slots
 });
+
+test('question image IDs survive draft validation and cannot point to external URLs', () => {
+  const { items } = parseSpreadsheetRows(make30Rows());
+  const meta = { id: 'mtk-03', title: 'Matematika 03', subject: 'Matematika', duration_minutes: 75 };
+  items[0].imageId = crypto.randomUUID();
+  const { result } = validateDraftPackage(meta, items);
+  assert.equal(typeof result, 'object');
+  assert.equal(result.items[0].imageId, items[0].imageId);
+  assert.equal('imageId' in result.items[1], false);
+  items[0].imageId = 'https://example.org/photo.jpg';
+  assert.match(validateDraftPackage(meta, items).result, /ID gambar tidak valid/);
+});

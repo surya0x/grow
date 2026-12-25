@@ -2,6 +2,7 @@ export type ExamItem = {
   number: number;
   type: "single" | "multiple" | "category";
   topic: string;
+  imageId?: string;
   prompt: string;
   stimulus?: string;
   options: string[];

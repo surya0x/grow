@@ -1,10 +1,11 @@
+import { validImageId } from "../../../lib/question-image.ts";
 import type { ExamItem } from "@/app/murid/tryout/exam-data";
 import { subjects } from "../jadwal/dates.ts";
 
 export const MAX_IMPORT_BYTES = 512 * 1024;
 const ITEM_COUNT = 30;
 const packageFields = ["id", "title", "subject", "duration_minutes", "items"];
-const itemFields = ["number", "type", "topic", "prompt", "stimulus", "options", "key", "explanation"];
+const itemFields = ["number", "type", "topic", "prompt", "stimulus", "imageId", "options", "key", "explanation"];
 
 type Item = ExamItem & { key: number[]; explanation: string };
 type ImportedPackage = {
@@ -50,12 +51,13 @@ export function validatePackage(raw: string): ImportedPackage | string {
   for (const [i, item] of items.entries()) {
     const label = `Soal ${i + 1}:`;
     if (!record(item) || Object.keys(item).some((field) => !itemFields.includes(field))) return `${label} format objek soal tidak sesuai templat.`;
-    const { number, type, topic, prompt, stimulus, options, key, explanation } = item;
+    const { number, type, topic, prompt, stimulus, imageId, options, key, explanation } = item;
     if (number !== i + 1) return `${label} number harus ${i + 1}. Urutkan nomor dari 1 sampai ${ITEM_COUNT}.`;
     if (type !== "single" && type !== "multiple" && type !== "category") return `${label} type harus single, multiple, atau category.`;
     if (!text(topic, 120)) return `${label} tag topik wajib diisi (maksimal 120 karakter).`;
     if (!text(prompt, 4000)) return `${label} pertanyaan wajib diisi (maksimal 4.000 karakter).`;
     if (!text(explanation, 8000)) return `${label} pembahasan wajib diisi (maksimal 8.000 karakter).`;
+    if (imageId !== undefined && !validImageId(imageId)) return `${label} ID gambar tidak valid.`;
     if (stimulus !== undefined && !text(stimulus, 12000)) return `${label} stimulus harus berupa teks yang tidak kosong (maksimal 12.000 karakter). Hapus kolom ini jika tidak diperlukan.`;
     if (!Array.isArray(options) || options.length < 2 || options.length > 10 || !options.every((option): option is string => text(option, 1500))) {
       return `${label} isi 2–10 opsi atau pernyataan yang tidak kosong (maksimal 1.500 karakter per opsi).`;
@@ -76,6 +78,7 @@ export function validatePackage(raw: string): ImportedPackage | string {
     formats.add(type);
     validated.push({
       number, type, topic: topic.trim(), prompt: prompt.trim(),
+      ...(imageId === undefined ? {} : { imageId }),
       ...(stimulus === undefined ? {} : { stimulus: stimulus.trim() }),
       options: options.map((option) => option.trim()), key, explanation: explanation.trim(),
     });

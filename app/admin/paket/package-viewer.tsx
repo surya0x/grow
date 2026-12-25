@@ -1,5 +1,7 @@
 "use client";
 
+import { QuestionImage } from "@/components/question-image";
+
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -264,6 +266,7 @@ export function PackageViewer({
 
               <div className={styles.qPrompt}>
                 <QuestionText text={item.prompt} />
+                <QuestionImage item={item} />
               </div>
 
               <ul className={styles.qOptions} aria-label={`Opsi soal ${item.number}`}>

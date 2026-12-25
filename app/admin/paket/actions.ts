@@ -1,5 +1,7 @@
 "use server";
 
+import { IMAGE_BUCKET } from "@/lib/question-image";
+import { prepareQuestionImage } from "@/lib/prepare-question-image";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
@@ -127,4 +129,16 @@ export async function deletePackage(form: FormData) {
   revalidatePath("/admin/paket");
   revalidatePath("/admin/jadwal");
   redirect(`/admin/paket?hapus=${encodeURIComponent(id)}`);
+}
+
+export async function uploadQuestionImage(form: FormData) {
+  await requireAdmin();
+  const file = form.get("image");
+  const image = file instanceof File && await prepareQuestionImage(file);
+  if (!image) return { error: "Gunakan JPG, PNG, atau WebP yang valid, maksimal 3 MB dan 25 megapiksel." };
+  const id = crypto.randomUUID();
+  const { error } = await service().storage.from(IMAGE_BUCKET)
+    .upload(id + ".webp", image, { contentType: "image/webp" });
+  if (error) return { error: "Gambar tidak dapat disimpan. Silakan coba lagi." };
+  return { id };
 }

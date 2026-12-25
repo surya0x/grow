@@ -1,5 +1,7 @@
 "use client";
 
+import { QuestionImage } from "@/components/question-image";
+
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, Clock3, CloudCheck, Flag, Grid2X2, Send } from "lucide-react";
@@ -204,6 +206,7 @@ export function ExamWorkspace({ exam, serverNow }: { exam: Exam; serverNow: numb
           </header>
           {item.stimulus && <details open key={item.number}><summary>Bacaan atau data pendukung</summary><QuestionText text={item.stimulus} /></details>}
           <QuestionText text={item.prompt} />
+          <QuestionImage item={item} />
           <fieldset disabled={locked} className={styles.options}>
             <legend>{item.type === "single" ? "Pilih satu jawaban" : item.type === "multiple" ? "Pilih semua jawaban yang benar" : "Pilih Benar atau Salah untuk setiap pernyataan"}</legend>
             {item.type === "category" ? item.options.map((option, position) => (

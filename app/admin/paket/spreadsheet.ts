@@ -10,6 +10,7 @@ export type DraftItem = {
   type: QuestionType;
   topic: string;
   stimulus: string;
+  imageId?: string;
   prompt: string;
   options: string[];
   key: number[];
@@ -122,6 +123,7 @@ export function draftToPackageObject(meta: PackageMeta, items: DraftItem[]) {
       type: item.type,
       topic: item.topic.trim(),
       ...(item.stimulus.trim() ? { stimulus: item.stimulus.trim() } : {}),
+      imageId: item.imageId,
       prompt: item.prompt.trim(),
       options: item.options.map((o) => o.trim()),
       key: item.type === "category" ? item.key.slice(0, item.options.length) : [...new Set(item.key)].sort((a, b) => a - b),

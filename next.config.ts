@@ -3,6 +3,7 @@ import type { NextConfig } from 'next';
 const config: NextConfig = {
   poweredByHeader: false,
   experimental: {
+    serverActions: { bodySizeLimit: '4mb' },
     optimizePackageImports: ['lucide-react'],
   },
   turbopack: { root: process.cwd() },

@@ -1,5 +1,7 @@
 "use client";
 
+import { QuestionImage } from "@/components/question-image";
+
 import { useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Minus, X } from "lucide-react";
 import { FORMATS, type QuestionFormat } from "@/lib/results";
@@ -9,6 +11,7 @@ export type DetailedQuestion = {
   number: number;
   type: QuestionFormat;
   topic: string;
+  imageId?: string;
   prompt: string;
   stimulus?: string;
   options: string[];
@@ -187,6 +190,7 @@ export function ScoreQuestionHero({
           )}
 
           <p className={styles.qPrompt}>{active.prompt}</p>
+          <QuestionImage item={active} />
 
           <ul className={styles.qOptions}>
             {active.options.map((opt, i) => {
