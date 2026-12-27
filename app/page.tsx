@@ -1,43 +1,61 @@
-import { ArrowDown, ArrowRight, BarChart3, ClipboardCheck, Target } from 'lucide-react';
+import { ArrowDown, ArrowRight, CalendarDays, MessageCircle, MessageSquareText, NotebookPen } from 'lucide-react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Brand } from '@/components/brand';
 import { GlassBar } from '@/components/glass-bar';
+import { whatsappUrl } from '@/lib/les';
 import { Preview } from './preview';
 import styles from './landing.module.css';
+
+export const metadata: Metadata = {
+  title: { absolute: 'Grow Learning Center | Les privat Surabaya dan kelas online' },
+  description: 'Les privat ke rumah di Surabaya dan kelas online untuk SD–SMP: calistung, mapel sekolah, persiapan TKA, English, matematika, dan mengaji.',
+};
+
+const contactUrl = whatsappUrl('6289509450737', 'Halo Grow, saya mau tanya tentang les untuk anak saya.');
+
+const programs = [
+  { title: 'Calistung', detail: 'Baca, tulis, dan hitung', tone: 'gold' },
+  { title: 'Mapel sekolah', detail: 'Semua mata pelajaran SD–SMP', tone: 'sky' },
+  { title: 'Intensif TKA', detail: 'Jenjang SD dan SMP', tone: 'leaf' },
+  { title: 'English', detail: 'Starter, lalu Level 1–6', tone: 'leaf' },
+  { title: 'Matematika', detail: 'Memahami konsep dan latihan soal', tone: 'gold' },
+  { title: 'Al-Qur’an', detail: 'Belajar mengaji', tone: 'sky' },
+] as const;
 
 const steps = [
   {
     num: '01',
-    tag: 'FASE AWAL',
+    tag: 'JADWAL',
     tone: 'sky',
-    Icon: ClipboardCheck,
-    title: 'Kerjakan tryout awal',
-    detail: 'Masuk dengan Google dan pilih tryout yang dijadwalkan untukmu. Nilai pertama menjadi titik awalmu.',
+    Icon: CalendarDays,
+    title: 'Jadwal disepakati',
+    detail: 'Hari, jam, dan jumlah pertemuan ditentukan di awal, jadi keluarga tahu kapan anak belajar.',
   },
   {
     num: '02',
-    tag: 'EVALUASI',
+    tag: 'BELAJAR',
     tone: 'gold',
-    Icon: Target,
-    title: 'Fokus pada materi yang sulit',
-    detail: 'Buka hasil di dasbor untuk melihat sub-elemen dan topik yang perlu kamu pelajari lagi bersama pengajar.',
+    Icon: NotebookPen,
+    title: 'Tutor mencatat tiap sesi',
+    detail: 'Materi hari itu, hal yang sudah dikuasai, bagian yang masih sulit, dan latihan untuk di rumah.',
   },
   {
     num: '03',
-    tag: 'FASE AKHIR',
+    tag: 'KABAR',
     tone: 'leaf',
-    Icon: BarChart3,
-    title: 'Bandingkan nilai & cetak PDF',
-    detail: 'Setelah tryout akhir, pantau kenaikan skor latihanmu dan unduh laporan analisis pribadi dalam format PDF.',
+    Icon: MessageSquareText,
+    title: 'Orang tua membaca rekapnya',
+    detail: 'Cukup buka tautan pribadi dari Grow. Tidak perlu membuat akun atau memasang aplikasi.',
   },
 ] as const;
 
 const tickerItems = [
+  'LES PRIVAT SURABAYA',
+  'KELAS ONLINE',
+  'SD DAN SMP',
+  'REKAP UNTUK ORANG TUA',
   'TRYOUT TKA SMP',
-  'MATEMATIKA KELAS 9',
-  '30 SOAL · 3 BENTUK',
-  'PEMETAAN KOMPETENSI',
-  'LAPORAN PDF INSTAN',
   'GROW LEARNING CENTER',
 ];
 
@@ -48,6 +66,34 @@ const stats = [
   { value: 'PDF', label: 'LAPORAN ANALISIS', tone: 'paper' },
 ] as const;
 
+/** What a parent sees, with made-up content. */
+function RecapSample() {
+  return (
+    <figure className={`${styles.paper} ${styles.recap}`}>
+      <figcaption className={styles.winBar}>
+        <span className={styles.winDots} aria-hidden="true"><i /><i /><i /></span>
+        <span className={styles.winTitle}>rekap-belajar</span>
+        <span className={styles.winBadge}>Contoh</span>
+      </figcaption>
+      <div className={styles.paperBody}>
+        <div className={styles.recapQuota}>
+          <p><strong>5 dari 8</strong> pertemuan terpakai</p>
+          <div aria-hidden="true"><span /></div>
+        </div>
+        <div className={styles.recapReport}>
+          <p className={styles.recapTitle}>Matematika: Persamaan linear</p>
+          <p className={styles.recapMeta}>Selasa, 16.00 WIB · Hadir</p>
+          <dl>
+            <div data-tone="leaf"><dt>Yang sudah bagus</dt><dd>Lancar memindahkan ruas.</dd></div>
+            <div data-tone="gold"><dt>Yang perlu dilatih</dt><dd>Mengubah soal cerita menjadi persamaan.</dd></div>
+            <div data-tone="sky"><dt>Latihan di rumah</dt><dd>Tiga soal cerita, dibahas di sesi berikutnya.</dd></div>
+          </dl>
+        </div>
+      </div>
+    </figure>
+  );
+}
+
 export default function Landing() {
   return (
     <div className={styles.landing}>
@@ -55,7 +101,9 @@ export default function Landing() {
         <GlassBar>
           <nav aria-label="Navigasi utama">
             <Brand />
-            <a className={styles.guide} href="#cara-kerja">Cara kerja</a>
+            <a className={styles.guide} href="#program">Program</a>
+            <a className={styles.guide} href="#les">Cara belajar</a>
+            <a className={styles.guide} href="#tryout">Tryout</a>
             <Link className="button" href="/masuk">
               Masuk <ArrowRight size={15} />
             </Link>
@@ -67,29 +115,24 @@ export default function Landing() {
         <section className={styles.sky}>
           <div className={`shell ${styles.hero}`}>
             <div className={styles.copy}>
-              <p className="eyebrow">TRYOUT MATEMATIKA · KELAS 9</p>
+              <p className="eyebrow">LES PRIVAT SURABAYA · KELAS ONLINE</p>
               <h1>
-                Siap hadapi{' '}
-                <span className={styles.hlSky}>TKA</span>{' '}
-                <span className={styles.hlGold}>SMP.</span>
+                Belajar <span className={styles.hlSky}>terarah,</span>{' '}
+                hasilnya <span className={styles.hlGold}>terlihat.</span>
               </h1>
               <p className={styles.lead}>
-                Ukur kemampuanmu lewat <strong>tryout awal</strong>, temukan materi yang perlu diulang, lalu buktikan perkembangan nilaimu di <strong>tryout akhir</strong>.
+                Dari calistung sampai persiapan TKA SMP. Tutor mencatat perkembangan anak tiap selesai les, dan orang tua bisa membacanya dari HP.
               </p>
               <div className={styles.actions}>
-                <Link className="button" href="/masuk">
-                  Mulai tryout <ArrowRight size={18} />
-                </Link>
-                <a className="button secondary" href="#cara-kerja">
-                  Cara kerja <ArrowDown size={16} />
+                <a className="button" href={contactUrl} target="_blank" rel="noreferrer">
+                  <MessageCircle size={18} /> Tanya jadwal les
+                </a>
+                <a className="button secondary" href="#program">
+                  Lihat program <ArrowDown size={16} />
                 </a>
               </div>
-              <div className={styles.trustRow}>
-                <span className={styles.sticker}>100% Sesuai Kisi-kisi TKA</span>
-                <span className={styles.trustText}>Gratis untuk murid terdaftar Grow Learning Center</span>
-              </div>
             </div>
-            <Preview />
+            <RecapSample />
           </div>
         </section>
 
@@ -109,12 +152,31 @@ export default function Landing() {
           </div>
         </div>
 
+        <section className={`shell ${styles.programs}`} id="program">
+          <p className="eyebrow">PROGRAM</p>
+          <h2>Pilih yang anak butuhkan.</h2>
+          <ul>
+            {programs.map(({ title, detail, tone }) => (
+              <li key={title} data-tone={tone}><h3>{title}</h3><p>{detail}</p></li>
+            ))}
+          </ul>
+          <div className={styles.formats}>
+            <dl>
+              <div><dt>Privat ke rumah</dt><dd>Satu tutor untuk satu anak, 75 atau 90 menit. Khusus Surabaya.</dd></div>
+              <div><dt>Kelas online</dt><dd>Bisa diikuti dari seluruh Indonesia.</dd></div>
+            </dl>
+            <a className="button" href={contactUrl} target="_blank" rel="noreferrer">
+              <MessageCircle size={18} /> Tanya jadwal les
+            </a>
+          </div>
+        </section>
+
         {/* Folder-Tab Neobrutalist Steps */}
-        <section className={`shell ${styles.stepsSection}`} id="cara-kerja">
+        <section className={`shell ${styles.stepsSection}`} id="les">
           <div className={styles.stepsHead}>
             <div>
-              <p className="eyebrow">CARA KERJA</p>
-              <h2>Dari tryout awal<br />ke hasil akhir.</h2>
+              <p className="eyebrow">CARA BELAJAR</p>
+              <h2>Anak belajar,<br />orang tua tahu.</h2>
             </div>
             <span className={styles.bigOutline} aria-hidden="true">03</span>
           </div>
@@ -138,6 +200,25 @@ export default function Landing() {
           </ol>
         </section>
 
+        <section className={styles.tryout} id="tryout">
+          <div className={`shell ${styles.tryoutGrid}`}>
+            <Preview />
+            <div className={styles.copy}>
+              <p className="eyebrow">TRYOUT MATEMATIKA · KELAS 9</p>
+              <h2>Siap hadapi TKA SMP.</h2>
+              <p className={styles.lead}>
+                Kerjakan <strong>tryout awal</strong>, pelajari lagi topik yang masih sulit, lalu bandingkan nilainya di <strong>tryout akhir</strong>.
+              </p>
+              <div className={styles.actions}>
+                <Link className="button" href="/masuk">
+                  Mulai tryout <ArrowRight size={18} />
+                </Link>
+              </div>
+              <p className={styles.trustText}>Gratis untuk murid terdaftar Grow Learning Center.</p>
+            </div>
+          </div>
+        </section>
+
         {/* Signature Grow Gold Stats Strip */}
         <section className={styles.statsBand} aria-label="Ringkasan fitur tryout">
           <div className={`shell ${styles.statsGrid}`}>
@@ -154,8 +235,13 @@ export default function Landing() {
       <footer className={styles.footerWrap}>
         <div className={`shell ${styles.footer}`}>
           <Brand />
-          <span>Simulasi independen, bukan layanan resmi TKA.</span>
-          <Link href="/privasi" className={styles.footerLink}>Privasi</Link>
+          <nav className={styles.footerLinks} aria-label="Kontak dan informasi">
+            <a href={contactUrl} target="_blank" rel="noreferrer" className={styles.footerLink}>WhatsApp 0895-0945-0737</a>
+            <a href="https://www.instagram.com/grow.learningcenter/" target="_blank" rel="noreferrer" className={styles.footerLink}>Instagram</a>
+            <a href="https://www.tiktok.com/@growlearningcenter" target="_blank" rel="noreferrer" className={styles.footerLink}>TikTok</a>
+            <Link href="/privasi" className={styles.footerLink}>Privasi</Link>
+          </nav>
+          <p>Tryout Grow adalah simulasi independen, bukan layanan resmi TKA.</p>
         </div>
       </footer>
     </div>
