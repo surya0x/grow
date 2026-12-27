@@ -170,15 +170,14 @@
   border-radius: 6px;
   padding: 3px 8px;
   width: fit-content;
-  margin: 18px 4px 10px;
+  margin: 14px 4px 8px;
 }
-.rail nav {
-  display: grid;
-  gap: 6px;
-}
+.rail nav { overflow-y: auto; margin-inline: -6px; padding: 0 6px 12px; }
+.rail-group > div { display: grid; gap: 4px; }
+.rail-switch { display: none; }
 .rail nav a {
   position: relative;
-  padding: 10px 12px;
+  padding: 7px 12px;
   text-decoration: none;
   border-radius: 11px;
   border: 2px solid transparent;
@@ -661,15 +660,11 @@
   }
   .rail-section, .rail-account, .admin-head { display: none; }
   .rail footer { grid-area: 1 / 2; border: 0; padding: 8px 0; }
-  .rail nav {
-    grid-column: 1 / -1;
-    display: flex;
-    gap: 6px;
-    padding-top: 6px;
-    justify-content: space-between;
-    overflow-x: auto;
-    min-width: 0;
-  }
+  /* One section at a time; the switch opens the other. */
+  .rail nav { grid-column: 1 / -1; margin: 0; padding: 6px 4px 4px 0; overflow: auto hidden; min-width: 0; }
+  .rail-group:not([data-current]) { display: none; }
+  .rail-group > div { display: flex; gap: 6px; justify-content: space-between; }
+  .rail-switch { display: block; grid-column: 1 / -1; padding-top: 6px; font-size: 12.5px; font-weight: 800; }
   .rail nav a { justify-content: center; flex: 1; padding: 8px 10px; min-width: 60px; white-space: nowrap; }
 }
 @media (max-width: 860px) {
@@ -735,7 +730,7 @@
   .admin-space main.shell { padding: 18px 14px 40px; gap: 18px; }
   .admin-space .card { padding: 16px; border-radius: 14px; box-shadow: 4px 4px 0 var(--navy); }
   .rail { padding: 6px 10px 10px; }
-  .rail nav { gap: 5px; overflow-x: visible; }
+  .rail-group > div { gap: 5px; }
   .rail nav a {
     flex-direction: column;
     font-size: 11px;
@@ -745,6 +740,7 @@
     text-align: center;
     border-radius: 10px;
   }
+  .rail-group > div:has(a:nth-child(7)) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .nav-label-full { display: none; }
   .nav-label-short { display: inline; }
   .plots { grid-template-columns: 1fr; }

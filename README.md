@@ -27,7 +27,13 @@ Butuh Node.js 22+, Supabase CLI, dan Docker aktif.
 4. Buka **Hasil** untuk membandingkan skor Awal dan Akhir. Rata-rata dan grafik per materi hanya memasukkan murid yang punya dua hasil dengan sedikitnya satu soal terjawab pada masing-masing tahap. Laporan murid dan PDF menampilkan perubahan jika kedua hasil tersedia.
 5. Untuk siklus berikutnya, impor paket baru yang telah ditinjau dari **Jadwal Tryout → Impor paket**. Gunakan paket yang belum dikerjakan murid agar hasil tidak tercampur efek mengingat soal.
 
+## Operasional les
+
+Menu **Operasional les** di dasbor admin (`/admin/les`) mencatat tutor, murid, jadwal, laporan belajar, tagihan, kas, dan honor. Murid les terpisah dari akun tryout dan bisa dihubungkan bila anaknya sama. Mulai dari **Tutor**, lalu **Murid les**, lalu **Jadwal kelas**. Alur lengkap dan aturannya ada di [docs/alur-les.md](docs/alur-les.md).
+
 ## Deploy
+
+- Fitur les membutuhkan migrasi `012_les.sql`. Terapkan sebelum merilis kode, dan pastikan `SITE_URL` benar karena tautan tutor dan orang tua memakainya.
 
 - Terapkan migrasi dan `supabase/seed.sql` ke proyek Supabase yang digunakan aplikasi. Set `SITE_URL` ke URL publik HTTPS. Aktifkan `pg_cron` sebelum migrasi jika ingin finalisasi terjadwal tiap menit; tanpa itu, batas waktu tetap dipaksa oleh database dan percobaan kedaluwarsa ditutup saat dasbor atau ujian diakses.
 - Di Google Auth Platform buat klien OAuth **Web application** dengan origin `SITE_URL` dan redirect URI `SUPABASE_URL/auth/v1/callback`. Simpan ID dan secret di Supabase Auth → Providers → Google. Aktifkan hanya Google untuk OAuth. Izinkan `SITE_URL/auth/callback` di Redirect URLs Supabase. Aktifkan hook **Before User Created** `public.grow_google_signup` sebelum membuka pendaftaran. Nonaktifkan anonymous sign-in. Pertahankan Email untuk admin, kode enam digit berlaku 10 menit dan SMTP aktif.
@@ -37,4 +43,4 @@ Butuh Node.js 22+, Supabase CLI, dan Docker aktif.
 
 ## Verifikasi
 
-`npm run typecheck`, `npm test`, dan `npm run build`. Uji integrasi Postgres pada instalasi lokal dengan `psql -v ON_ERROR_STOP=1 -f tests/grow_tka.sql -f tests/grow_cycles.sql` sebagai pemilik migrasi. Kedua uji memakai data sementara dan melakukan rollback.
+`npm run typecheck`, `npm test`, dan `npm run build`. Uji integrasi Postgres pada instalasi lokal dengan `psql -v ON_ERROR_STOP=1 -f tests/grow_tka.sql -f tests/grow_cycles.sql -f tests/grow_les.sql` sebagai pemilik migrasi. Ketiga uji memakai data sementara dan melakukan rollback.

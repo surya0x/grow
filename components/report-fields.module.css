@@ -1,0 +1,52 @@
+.field { display: grid; gap: 6px; font-size: 13px; font-weight: 800; color: var(--navy-deep); }
+.field :is(input, textarea) {
+  width: 100%;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--navy);
+  border-radius: 10px;
+  padding: 10px 12px;
+  box-shadow: 2px 2px 0 var(--navy);
+}
+.field :is(input, textarea):focus-visible { outline: none; box-shadow: 4px 4px 0 var(--sky); }
+.field textarea { resize: vertical; line-height: 1.5; }
+
+.learner {
+  display: grid;
+  gap: 14px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 18px;
+  border: 2px solid var(--navy);
+  border-radius: 14px;
+  background: var(--page);
+  box-shadow: 4px 4px 0 var(--navy);
+}
+.learner legend { float: left; width: 100%; padding: 0; font-size: 16px; font-weight: 850; color: var(--navy-deep); }
+.learner legend + * { clear: both; }
+.fixed { font-size: 13.5px; }
+
+.attendance { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.attendance label {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 6px;
+  border: 2px solid var(--navy);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 2px 2px 0 var(--navy);
+  font-size: 13.5px;
+  font-weight: 800;
+  text-align: center;
+  color: var(--navy-deep);
+  cursor: pointer;
+}
+.attendance input { position: absolute; opacity: 0; }
+.attendance label:has(:checked) { background: var(--leaf-bright); }
+.attendance label:nth-child(2):has(:checked) { background: var(--gold-bright); }
+.attendance label:nth-child(3):has(:checked) { background: var(--coral); color: #fff; }
+.attendance label:has(:focus-visible) { outline: 3px solid var(--cobalt); outline-offset: 3px; }

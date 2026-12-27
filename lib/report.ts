@@ -35,10 +35,10 @@ function wrap(text: string, font: PDFFont, size: number, width: number) {
   return lines;
 }
 
-export async function buildReport(attempt: CompletedResult, comparison: CycleComparison | null = null) {
-  const summary = summarize(attempt.result);
+/** An A4 document with a wrapping text cursor. */
+export async function textDocument(title: string) {
   const pdf = await PDFDocument.create();
-  pdf.setTitle("Laporan Hasil Tryout | Grow TKA SMP");
+  pdf.setTitle(title);
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const supported = new Set(regular.getCharacterSet());
@@ -59,6 +59,12 @@ export async function buildReport(attempt: CompletedResult, comparison: CycleCom
       y -= size + 6;
     }
   }
+  return { bold, write, gap: (points = 12) => { y -= points; }, save: () => pdf.save() };
+}
+
+export async function buildReport(attempt: CompletedResult, comparison: CycleComparison | null = null) {
+  const summary = summarize(attempt.result);
+  const { bold, write, gap, save } = await textDocument("Laporan Hasil Tryout | Grow TKA SMP");
 
   write("GROW TKA SMP", 11, bold);
   write("Laporan Hasil Tryout", 26, bold);
@@ -66,21 +72,21 @@ export async function buildReport(attempt: CompletedResult, comparison: CycleCom
   if (attempt.phase) write(PHASE_LABELS[attempt.phase]);
   write(attempt.title, 16, bold);
   write(`Selesai: ${dateLabel(attempt.finished_at)}`);
-  y -= 12;
+  gap();
   write(`${summary.score} / 100`, 30, bold);
   write("Skor latihan");
   if (comparison) {
-    y -= 12;
+    gap();
     write(`Perbandingan Awal dan Akhir · ${attempt.subject}`, 16, bold);
     write(`Awal: ${comparisonScore(comparison.awal)}   |   Akhir: ${comparisonScore(comparison.akhir)}`);
     write(`Perubahan skor latihan: ${comparisonChange(comparison.change)}`);
     if (comparison.change === null) write(COMPARISON_REQUIREMENT);
   }
-  y -= 12;
+  gap();
   write(topicHeading(summary), 16, bold);
   if (summary.weakTopics.length === 0) write(noWeakTopics(summary.hasAnswered));
   for (const topic of summary.weakTopics) write(`• ${topic.name}: ${topicReviewLabel(topic)}`);
-  y -= 12;
+  gap();
   write("Skor ini untuk latihan, bukan skor resmi TKA.");
-  return pdf.save();
+  return save();
 }
