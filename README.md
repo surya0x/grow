@@ -22,18 +22,18 @@ Butuh Node.js 22+, Supabase CLI, dan Docker aktif.
 ## Siklus tryout
 
 1. Di **Jadwal Tryout**, admin memilih dua paket dengan pemetaan yang sama, mengisi bulan laporan, lalu menentukan jendela mulai **Awal** dan **Akhir** dalam WIB. Bulan laporan tidak membatasi tanggal jadwal.
-2. Di **Data murid**, cari nama atau email untuk melihat riwayat nilai. Saat membuat jadwal, centang peserta atau pilih **Semua murid** untuk menyertakan akun terverifikasi yang belum ikut siklus lain pada mata pelajaran dan bulan yang sama. Akun yang baru masuk setelah jadwal disimpan tidak otomatis ditambahkan. Gunakan **Kelola peserta** untuk menambah murid, memeriksa status kedua tahap, atau menghapus murid yang belum mulai. Klik **Simpan jadwal** untuk menerapkan perubahan.
+2. Di **Murid**, cari nama atau email untuk melihat riwayat nilai. Saat membuat jadwal, centang peserta atau pilih **Semua murid** untuk menyertakan akun terverifikasi yang belum ikut siklus lain pada mata pelajaran dan bulan yang sama. Akun yang baru masuk setelah jadwal disimpan tidak otomatis ditambahkan. Gunakan **Kelola peserta** untuk menambah murid, memeriksa status kedua tahap, atau menghapus murid yang belum mulai. Klik **Simpan jadwal** untuk menerapkan perubahan.
 3. Murid melihat jadwal yang ditugaskan. Satu percobaan resmi per tahap; menutup jendela tidak memotong timer ujian yang sudah berjalan. Jadwal bisa diubah tanpa mengubah timer itu. Pasangan soal terkunci setelah percobaan resmi pertama dimulai.
 4. Buka **Hasil** untuk membandingkan skor Awal dan Akhir. Rata-rata dan grafik per materi hanya memasukkan murid yang punya dua hasil dengan sedikitnya satu soal terjawab pada masing-masing tahap. Laporan murid dan PDF menampilkan perubahan jika kedua hasil tersedia.
 5. Untuk siklus berikutnya, impor paket baru yang telah ditinjau dari **Jadwal Tryout → Impor paket**. Gunakan paket yang belum dikerjakan murid agar hasil tidak tercampur efek mengingat soal.
 
 ## Operasional les
 
-Menu **Operasional les** di dasbor admin (`/admin/les`) mencatat tutor, murid, jadwal, laporan belajar, tagihan, kas, dan honor. Murid les terpisah dari akun tryout dan bisa dihubungkan bila anaknya sama. Mulai dari **Tutor**, lalu **Murid les**, lalu **Jadwal kelas**. Alur lengkap dan aturannya ada di [docs/alur-les.md](docs/alur-les.md).
+Menu **Operasional les** di dasbor admin (`/admin/les`) mencatat tutor, murid, jadwal, laporan belajar, tagihan, kas, dan honor. Menu **Murid** menyatukan murid les dan akun tryout. Rekap orang tua baru tampil setelah disetujui admin. Mulai dari **Tutor**, lalu **Murid**, lalu **Jadwal kelas**. Alur lengkap dan aturannya ada di [docs/alur-les.md](docs/alur-les.md).
 
 ## Deploy
 
-- Fitur les membutuhkan migrasi `012_les.sql`. Terapkan sebelum merilis kode, dan pastikan `SITE_URL` benar karena tautan tutor dan orang tua memakainya.
+- Fitur les membutuhkan migrasi `012_les.sql`, `013_murid_rekap.sql`, dan `014_alur_harian.sql`. Terapkan sebelum merilis kode, dan pastikan `SITE_URL` benar karena tautan tutor dan orang tua memakainya.
 
 - Terapkan migrasi dan `supabase/seed.sql` ke proyek Supabase yang digunakan aplikasi. Set `SITE_URL` ke URL publik HTTPS. Aktifkan `pg_cron` sebelum migrasi jika ingin finalisasi terjadwal tiap menit; tanpa itu, batas waktu tetap dipaksa oleh database dan percobaan kedaluwarsa ditutup saat dasbor atau ujian diakses.
 - Di Google Auth Platform buat klien OAuth **Web application** dengan origin `SITE_URL` dan redirect URI `SUPABASE_URL/auth/v1/callback`. Simpan ID dan secret di Supabase Auth → Providers → Google. Aktifkan hanya Google untuk OAuth. Izinkan `SITE_URL/auth/callback` di Redirect URLs Supabase. Aktifkan hook **Before User Created** `public.grow_google_signup` sebelum membuka pendaftaran. Nonaktifkan anonymous sign-in. Pertahankan Email untuk admin, kode enam digit berlaku 10 menit dan SMTP aktif.

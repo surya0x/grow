@@ -15,7 +15,8 @@ const shortDayFormat = new Intl.DateTimeFormat("id-ID", { timeZone: TIME_ZONE, d
 const timeFormat = new Intl.DateTimeFormat("id-ID", { timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const isoDayFormat = new Intl.DateTimeFormat("sv-SE", { timeZone: TIME_ZONE });
 
-export const rupiah = (amount: number) => `Rp${rupiahFormat.format(amount)}`;
+export const thousands = (amount: number) => rupiahFormat.format(amount);
+export const rupiah = (amount: number) => `Rp${thousands(amount)}`;
 export const dayLabel = (value: string | Date) => dayFormat.format(new Date(value));
 export const shortDay = (value: string | Date) => shortDayFormat.format(new Date(value));
 export const isoDay = (value: string | Date) => isoDayFormat.format(new Date(value));
@@ -30,6 +31,12 @@ export function isDay(value: unknown): value is string {
   if (typeof value !== "string" || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) return false;
   const date = dayStart(value);
   return !Number.isNaN(date.getTime()) && isoDay(date) === value;
+}
+
+/** The same weekday in the first week that has not passed yet. */
+export function nextWeekly(from: Date, now: Date) {
+  const week = 7 * DAY_MS;
+  return new Date(from.getTime() + Math.max(1, Math.ceil((now.getTime() - from.getTime()) / week)) * week);
 }
 
 export function mondayOf(day: string) {
@@ -47,6 +54,14 @@ export function phoneNumber(value: string) {
 export const whatsappUrl = (phone: string | null, text: string) =>
   `https://wa.me/${phone ?? ""}?text=${encodeURIComponent(text)}`;
 
+/** Same child, probably: every word of the shorter name starts a word of the longer one, and one matches in full. */
+export function similarName(a: string, b: string) {
+  const words = (name: string): string[] => name.normalize("NFKD").toLowerCase().match(/\p{L}+/gu) ?? [];
+  const [short, long] = [words(a), words(b)].sort((x, y) => x.length - y.length);
+  return short.some((word) => word.length > 2 && long.includes(word))
+    && short.every((word) => long.some((other) => other.startsWith(word) || word.startsWith(other)));
+}
+
 /** Whole rupiah from "600000", "600.000" or "Rp 600.000"; null when it is not an amount. */
 export function rupiahAmount(value: FormDataEntryValue | null) {
   if (typeof value !== "string") return null;
@@ -58,8 +73,9 @@ export function rupiahAmount(value: FormDataEntryValue | null) {
 
 const greeting = (guardian: string) => (guardian ? `Halo ${guardian} 🙏` : "Halo 🙏");
 
-export function reportRequestText(lesson: { tutor: string; subject: string; starts_at: string }, url: string) {
-  return `Halo ${lesson.tutor}, mohon isi laporan les ${lesson.subject}, ${dayLabel(lesson.starts_at)} pukul ${clock(lesson.starts_at)} WIB:\n${url}\n\nTautan ini khusus untuk sesi tersebut. Mohon tidak diteruskan.`;
+export function tutorLinkText(tutor: string, waiting: number, url: string) {
+  const request = waiting ? `ada ${waiting} laporan les yang belum diisi. Mohon diisi di sini` : "ini jadwal mengajar dan formulir laporan les Anda di Grow";
+  return `Halo ${tutor}, ${request}:\n${url}\n\nTautan ini khusus untuk Anda dan memuat semua sesi Anda, jadi boleh disimpan. Mohon tidak diteruskan.`;
 }
 
 export function recapText(learner: { name: string; guardian_name: string }, url: string) {
@@ -84,14 +100,16 @@ export function invoiceText(
   invoice: { number: string; amount: number; due_on: string; sessions: number },
   learner: { name: string; guardian_name: string },
   paymentInfo: string,
+  late = false,
 ) {
   return [
     greeting(learner.guardian_name),
-    `Berikut tagihan les ${learner.name}:`,
+    late ? `Mengingatkan tagihan les ${learner.name} yang sudah lewat jatuh tempo:` : `Berikut tagihan les ${learner.name}:`,
     `${invoice.number} · paket ${invoice.sessions} pertemuan`,
     `Total: ${rupiah(invoice.amount)}`,
     `Jatuh tempo: ${shortDay(dayStart(invoice.due_on))}`,
     paymentInfo && `\nPembayaran:\n${paymentInfo}`,
+    late && "\nBila sudah dibayar, mohon kirim buktinya di sini.",
     "\nTerima kasih 😊",
   ].filter(Boolean).join("\n");
 }

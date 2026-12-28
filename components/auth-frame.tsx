@@ -9,7 +9,7 @@ export function AuthFrame({ title, detail, children }: { title: string; detail: 
     <header className="shell"><GlassBar><nav><Brand /><Link href="/"><ArrowLeft size={16}/> Beranda</Link></nav></GlassBar></header>
     <main className={styles.center}>
       <section className="stack motion-enter">
-        <p className="eyebrow">GROW · TRYOUT TKA SMP</p>
+        <p className="eyebrow">GROW LEARNING CENTER</p>
         <h1>{title}</h1>
         <p className="muted">{detail}</p>
         {children}

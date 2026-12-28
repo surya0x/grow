@@ -24,6 +24,9 @@ const messages: Record<string, string> = {
   "Lesson not started": "Laporan baru bisa diisi setelah kelas dimulai.",
   "Lesson settled": "Sesi ini sudah masuk tagihan atau honor, jadi kehadirannya tidak bisa diubah.",
   "Invalid report": "Isi materi dan kehadiran setiap murid.",
+  "Recap not approved": "Periksa dan setujui rekapnya dulu.",
+  "Recap changed": "Isi rekap berubah sejak halaman dibuka. Muat ulang dan periksa lagi.",
+  "Account unavailable": "Murid atau akun ini sudah terhubung. Muat ulang halaman.",
   "Link target unavailable": "Tautan tidak bisa dibuat untuk data ini.",
   "Invoice closed": "Status tagihan sudah berubah. Muat ulang halaman.",
   "Invalid date": "Tanggal tidak valid atau masih di masa depan.",
@@ -36,7 +39,9 @@ function failure(scope: string, error: { code?: string; message: string; details
     return { error: error.details ? `${messages[error.message]} (${error.details}).` : messages[error.message] };
   }
   if (error.code === "23505" && error.message.includes("learners_user_id")) return { error: "Akun tryout ini sudah terhubung ke murid lain." };
-  console.error(scope, error.code);
+  console.error(scope, error.code || error.message);
+  // No database code means no answer: the change may or may not have gone through.
+  if (!error.code) return { error: "Database tidak menjawab. Muat ulang halaman dan periksa apakah perubahan sudah tersimpan sebelum mencoba lagi." };
   return { error: "Perubahan tidak dapat disimpan. Periksa isian lalu coba lagi." };
 }
 
@@ -57,7 +62,8 @@ function wholeNumber(form: FormData, name: string, min: number, max: number) {
   return /^\d{1,4}$/.test(value) && number >= min && number <= max ? number : null;
 }
 
-const refresh = () => revalidatePath("/admin/les", "layout");
+// Student pages combine lessons and tryouts, so they live outside /admin/les.
+const refresh = () => revalidatePath("/admin", "layout");
 
 export async function saveTutor(id: string | null, _: FormState, form: FormData): Promise<FormState> {
   await requireAdmin();
@@ -110,16 +116,34 @@ export async function saveLearner(id: string | null, _: FormState, form: FormDat
     p_id: id, p_user: user || null, p_name: name, p_level: text(form, "level"),
     p_guardian_name: text(form, "guardianName"), p_guardian_phone: phone,
     p_sessions: sessions, p_price: price, p_bill_at: billAt,
-    p_active: id === null || form.get("active") === "on",
+    p_active: id === null || form.get("active") === "on", p_show_tryout: form.get("showTryout") === "on",
   });
   if (error) return failure("save_learner", error);
   refresh();
-  if (id === null) redirect(`/admin/les/murid/${data}`);
+  if (id === null) redirect(`/admin/murid/${data}`);
   return { saved: "Data murid tersimpan." };
 }
 
-export async function scheduleLessons(_: FormState, form: FormData): Promise<FormState> {
+export async function linkAccount(learner: string, user: string, _: FormState): Promise<FormState> {
   await requireAdmin();
+  if (!isId(learner) || !isId(user)) return { error: messages["Account unavailable"] };
+  const { error } = await service().rpc("link_learner_account", { p_learner: learner, p_user: user });
+  if (error) return failure("link_learner_account", error);
+  refresh();
+  return { saved: "Akun tryout terhubung." };
+}
+
+export async function approveRecap(learner: string, version: string, _: FormState): Promise<FormState> {
+  const admin = await requireAdmin();
+  if (!isId(learner)) return { error: messages["Learner unavailable"] };
+  const { error } = await service().rpc("approve_recap", { p_learner: learner, p_version: String(version), p_admin: admin.id });
+  if (error) return failure("approve_recap", error);
+  refresh();
+  return { saved: "Rekap disetujui. Orang tua melihat versi ini." };
+}
+
+/** The part that a new lesson and a changed one have in common. */
+function lessonDetails(form: FormData) {
   const tutor = form.get("tutor");
   const learners = form.getAll("learner");
   if (!isId(tutor)) return { error: "Pilih tutor." };
@@ -128,8 +152,7 @@ export async function scheduleLessons(_: FormState, form: FormData): Promise<For
   if (!subject) return { error: "Isi mata pelajaran." };
   const starts = parseWib(form.get("starts"));
   const minutes = wholeNumber(form, "minutes", 15, 480);
-  const weeks = wholeNumber(form, "weeks", 1, 26);
-  if (!starts || minutes === null || weeks === null) return { error: messages["Invalid lesson time"] };
+  if (!starts || minutes === null) return { error: messages["Invalid lesson time"] };
 
   const online = form.get("mode") === "online";
   const place = text(form, "place");
@@ -139,36 +162,42 @@ export async function scheduleLessons(_: FormState, form: FormData): Promise<For
     if (!url?.startsWith("https://")) return { error: "Tempel tautan Zoom atau Google Meet yang diawali https://." };
   }
 
-  const { data, error } = await service().rpc("schedule_lessons", {
+  return { values: {
     p_tutor: tutor, p_learners: learners, p_subject: subject, p_mode: online ? "online" : "offline",
-    p_place: online ? "" : place, p_url: url, p_starts: starts.toISOString(), p_minutes: minutes, p_weeks: weeks,
-  });
+    p_place: online ? "" : place, p_url: url, p_starts: starts.toISOString(), p_minutes: minutes,
+  } };
+}
+
+export async function scheduleLessons(_: FormState, form: FormData): Promise<FormState> {
+  await requireAdmin();
+  const { error: invalid, values } = lessonDetails(form);
+  if (invalid) return { error: invalid };
+  const weeks = wholeNumber(form, "weeks", 1, 26);
+  if (weeks === null) return { error: messages["Invalid lesson time"] };
+  const { data, error } = await service().rpc("schedule_lessons", { ...values, p_weeks: weeks });
   if (error) return failure("schedule_lessons", error);
   refresh();
   redirect(`/admin/les/kelas/${data}`);
 }
 
-export async function moveLesson(id: string, _: FormState, form: FormData): Promise<FormState> {
-  await requireAdmin();
-  const tutor = form.get("tutor");
-  const starts = parseWib(form.get("starts"));
-  const minutes = wholeNumber(form, "minutes", 15, 480);
-  if (!isId(id) || !isId(tutor) || !starts || minutes === null) return { error: messages["Invalid lesson time"] };
-  const { error } = await service().rpc("move_lesson", {
-    p_lesson: id, p_tutor: tutor, p_starts: starts.toISOString(), p_minutes: minutes,
-  });
-  if (error) return failure("move_lesson", error);
-  refresh();
-  return { saved: "Jadwal dipindah. Tautan laporan lama sudah tidak berlaku." };
-}
-
-export async function cancelLesson(id: string, _: FormState): Promise<FormState> {
+export async function updateLesson(id: string, _: FormState, form: FormData): Promise<FormState> {
   await requireAdmin();
   if (!isId(id)) return { error: messages["Lesson closed"] };
-  const { error } = await service().rpc("cancel_lesson", { p_lesson: id });
+  const { error: invalid, values } = lessonDetails(form);
+  if (invalid) return { error: invalid };
+  const { data, error } = await service().rpc("update_lesson", { p_lesson: id, ...values, p_following: form.get("scope") === "following" });
+  if (error) return failure("update_lesson", error);
+  refresh();
+  return { saved: data === 1 ? "Kelas diperbarui." : `${data} sesi diperbarui.` };
+}
+
+export async function cancelLesson(id: string, following: boolean, _: FormState): Promise<FormState> {
+  await requireAdmin();
+  if (!isId(id)) return { error: messages["Lesson closed"] };
+  const { data, error } = await service().rpc("cancel_lesson", { p_lesson: id, p_following: following === true });
   if (error) return failure("cancel_lesson", error);
   refresh();
-  return { saved: "Sesi dibatalkan. Kuota murid tidak berkurang." };
+  return { saved: `${data} sesi dibatalkan. Kuota murid tidak berkurang.` };
 }
 
 export async function reportLesson(id: string, done: boolean, _: FormState, form: FormData): Promise<FormState> {
@@ -207,8 +236,17 @@ async function shareLink(target: Parameters<typeof createShareLink>[0]): Promise
   }
 }
 
-export async function createReportLink(lesson: string, _: LinkState) { return shareLink({ lesson }); }
-export async function createRecapLink(learner: string, _: LinkState) { return shareLink({ learner }); }
+export async function createTutorLink(tutor: string) { return shareLink({ tutor }); }
+export async function createRecapLink(learner: string) { return shareLink({ learner }); }
+
+export async function revokeTutorLinks(id: string, _: FormState): Promise<FormState> {
+  await requireAdmin();
+  if (!isId(id)) return { error: messages["Tutor unavailable"] };
+  const { error } = await service().rpc("revoke_tutor_links", { p_tutor: id });
+  if (error) return failure("revoke_tutor_links", error);
+  refresh();
+  return { saved: "Semua tautan tutor ini dimatikan." };
+}
 
 export async function revokeRecapLink(id: string, _: FormState): Promise<FormState> {
   await requireAdmin();
@@ -227,6 +265,15 @@ export async function payInvoice(id: string, _: FormState, form: FormData): Prom
   if (error) return failure("pay_invoice", error);
   refresh();
   return { saved: "Pembayaran tercatat di kas." };
+}
+
+/** Runs when the WhatsApp message is opened; whether it was then sent is up to the admin. */
+export async function markInvoiceSent(id: string) {
+  await requireAdmin();
+  if (!isId(id)) return;
+  const { error } = await service().from("invoices").update({ sent_at: new Date().toISOString() }).eq("id", id);
+  if (error) console.error("invoice_sent", error.code);
+  else refresh();
 }
 
 export async function voidInvoice(id: string, _: FormState): Promise<FormState> {

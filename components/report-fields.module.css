@@ -28,6 +28,10 @@
 .learner legend { float: left; width: 100%; padding: 0; font-size: 16px; font-weight: 850; color: var(--navy-deep); }
 .learner legend + * { clear: both; }
 .fixed { font-size: 13.5px; }
+.focus { padding: 9px 12px; border: 2px solid var(--navy); border-radius: 10px; background: var(--sky-pale); font-size: 13.5px; }
+
+/* Nothing to observe about a student who was not there; homework can still be passed on. */
+.learner:has(input:is([value="excused"], [value="absent"]):checked) .observed:not(:has(textarea:not(:placeholder-shown))) { display: none; }
 
 .attendance { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .attendance label {

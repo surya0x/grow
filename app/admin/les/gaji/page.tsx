@@ -9,6 +9,7 @@ import { currentMonth, isMonth, monthLabel } from "../../jadwal/dates";
 import { payTutor } from "../actions";
 import { ActionForm } from "../forms";
 import styles from "../les.module.css";
+import { MonthNav } from "../month-nav";
 
 export const metadata: Metadata = { title: "Honor tutor" };
 
@@ -33,7 +34,7 @@ export default async function Gaji({ searchParams }: { searchParams: Promise<Rec
   return <main className="shell stack">
     <header className="overview-head">
       <div><h1>Honor tutor</h1><p className="muted">Dihitung dari sesi yang sudah punya laporan pada {monthLabel(month)}.</p></div>
-      <form className={styles.oneLine}><label className={tools.field}>Bulan<input type="month" name="bulan" required defaultValue={month} /></label><button className="button secondary">Tampilkan</button></form>
+      <MonthNav month={month} path="/admin/les/gaji" />
     </header>
     <section className="card stack">
       <div className={tools.headingRow}><h2>Belum dibayar</h2><strong>{rupiah(rows.reduce((sum, { amount }) => sum + amount, 0))}</strong></div>

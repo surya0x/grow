@@ -110,7 +110,8 @@
 .values strong { display: block; color: var(--navy-deep); font-size: 18px; font-weight: 860; }
 
 .history ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-.history li a {
+.history .lesson { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.history li a:not(:global(.button)), .history .lesson {
   padding: 14px 16px;
   border: 2px solid var(--navy);
   border-radius: 12px;
@@ -119,7 +120,7 @@
   text-decoration: none;
   transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
 }
-.history li a:hover { background: var(--sky-pale); transform: translate(-1.5px, -1.5px); box-shadow: 4.5px 4.5px 0 var(--navy); }
+.history li a:not(:global(.button)):hover { background: var(--sky-pale); transform: translate(-1.5px, -1.5px); box-shadow: 4.5px 4.5px 0 var(--navy); }
 .history li span { white-space: nowrap; margin-left: auto; font-size: 21px; font-weight: 880; color: var(--navy-deep); }
 .history small { font-size: 13px; color: var(--muted); font-weight: 620; }
 .history svg { flex: none; }

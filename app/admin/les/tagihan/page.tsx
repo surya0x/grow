@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FileDown, MessageCircle, ReceiptText } from "lucide-react";
+import { FileDown, ReceiptText } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { dayStart, invoiceText, isoDay, rupiah, shortDay, whatsappUrl } from "@/lib/les";
 import { service } from "@/lib/supabase";
 import tools from "../../admin-tools.module.css";
-import { payInvoice, savePaymentInfo, voidInvoice } from "../actions";
+import { markInvoiceSent, payInvoice, savePaymentInfo, voidInvoice } from "../actions";
 import { invoiceFields, type InvoiceRow } from "../data";
-import { ActionForm, ConfirmButton } from "../forms";
+import { ActionForm, ConfirmButton, SendInvoice } from "../forms";
 import styles from "../les.module.css";
 
 export const metadata: Metadata = { title: "Tagihan" };
@@ -31,6 +31,7 @@ export default async function Tagihan({ searchParams }: { searchParams: Promise<
   if (settings.error) throw settings.error;
   const today = isoDay(new Date());
   const { payment_info } = settings.data;
+  const total = invoices.data.reduce((sum, { amount }) => sum + amount, 0);
 
   return <main className="shell stack">
     <header className="overview-head">
@@ -40,22 +41,32 @@ export default async function Tagihan({ searchParams }: { searchParams: Promise<
     </header>
     {filter === "belum" && !payment_info && <p className="notice">Isi informasi pembayaran di bawah supaya ikut terkirim bersama tagihan.</p>}
     <section className="card stack">
-      {invoices.data.length ? <ul className={styles.rows}>{invoices.data.map((invoice) => <li className={styles.row} key={invoice.id}>
+      {filter === "belum" && invoices.data.length > 0 && <div className={tools.headingRow}><h2>{invoices.data.length} tagihan</h2><strong>{rupiah(total)}</strong></div>}
+      {invoices.data.length ? <ul className={styles.rows}>{invoices.data.map((invoice) => <li className={styles.row} key={invoice.id} id={invoice.number}>
         <div>
-          <strong>{invoice.learner.name} · {rupiah(invoice.amount)}</strong>
+          <strong><Link href={`/admin/murid/${invoice.learner.id}`}>{invoice.learner.name}</Link> · {rupiah(invoice.amount)}</strong>
           <p className="muted">{invoice.number} · paket ke-{invoice.term.number}, {invoice.term.sessions} pertemuan</p>
           <p className="muted">{invoice.paid_on ? `Dibayar ${shortDay(dayStart(invoice.paid_on))}` : `Jatuh tempo ${shortDay(dayStart(invoice.due_on))}`}</p>
-          {filter === "belum" && invoice.due_on < today && <span className={`${tools.chip} ${tools.chipRose}`}>Lewat jatuh tempo</span>}
+          {filter === "belum" && <p className={tools.actions} style={{ marginTop: 6 }}>
+            {invoice.due_on < today && <span className={`${tools.chip} ${tools.chipRose}`}>Lewat jatuh tempo</span>}
+            <span className={`${tools.chip} ${invoice.sent_at ? tools.chipBlue : ""}`}>{invoice.sent_at ? `Dibuka di WhatsApp ${shortDay(invoice.sent_at)}` : "Belum dikirim"}</span>
+          </p>}
         </div>
         <div className={styles.end}>
-          {filter !== "batal" && <a className="button secondary" href={`/admin/les/tagihan/${invoice.id}/pdf`}><FileDown size={15} />PDF</a>}
           {filter === "belum" && <>
-            <a className="button secondary" target="_blank" rel="noreferrer" href={whatsappUrl(invoice.learner.guardian_phone, invoiceText({ ...invoice, sessions: invoice.term.sessions }, invoice.learner, payment_info))}><MessageCircle size={15} />WhatsApp</a>
-            <ActionForm action={payInvoice.bind(null, invoice.id)} submit="Tandai lunas" className={styles.oneLine}>
-              <label className={tools.field}>Tanggal bayar<input type="date" name="on" required defaultValue={today} max={today} /></label>
-            </ActionForm>
+            <SendInvoice sent={markInvoiceSent.bind(null, invoice.id)}
+              href={whatsappUrl(invoice.learner.guardian_phone, invoiceText({ ...invoice, sessions: invoice.term.sessions }, invoice.learner, payment_info, invoice.due_on < today))}>
+              {invoice.due_on < today ? "Ingatkan" : "Kirim"}
+            </SendInvoice>
+            <details className={styles.pay}>
+              <summary className="button">Tandai lunas</summary>
+              <ActionForm action={payInvoice.bind(null, invoice.id)} submit="Simpan pembayaran" className={styles.oneLine}>
+                <label className={tools.field}>Tanggal bayar<input type="date" name="on" required defaultValue={today} max={today} /></label>
+              </ActionForm>
+            </details>
             <ConfirmButton action={voidInvoice.bind(null, invoice.id)} question={`Batalkan tagihan ${invoice.number}?`}>Batalkan</ConfirmButton>
           </>}
+          {filter !== "batal" && <a className="button secondary" href={`/admin/les/tagihan/${invoice.id}/pdf`}><FileDown size={15} />PDF</a>}
         </div>
       </li>)}</ul> : <div className="empty-log"><ReceiptText size={28} /><strong>Tidak ada tagihan di sini</strong></div>}
       {filter === "lunas" && invoices.data.length > 0 && <p className="muted">Salah menandai lunas? Batalkan catatannya di <Link href="/admin/les/keuangan">Keuangan</Link>.</p>}

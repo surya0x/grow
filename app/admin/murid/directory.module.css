@@ -40,6 +40,7 @@
   box-shadow: 4.5px 4.5px 0 var(--navy);
   transform: translate(-1.5px, -1.5px);
 }
+.rows .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .rows strong { font-size: 14.5px; font-weight: 820; color: var(--navy-deep); }
 .rows dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .rows dt, .attempt time { font-size: 11.5px; font-weight: 760; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }

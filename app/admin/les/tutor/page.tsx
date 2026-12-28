@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, GraduationCap } from "lucide-react";
+import { ChevronRight, GraduationCap, UserPlus } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { addDays, dayStart, isoDay, rupiah } from "@/lib/les";
 import { service } from "@/lib/supabase";
 import tools from "../../admin-tools.module.css";
 import styles from "../les.module.css";
-import { TutorForm, type TutorValues } from "./tutor-form";
+import type { TutorValues } from "./tutor-form";
 
 export const metadata: Metadata = { title: "Tutor" };
 
@@ -23,7 +23,10 @@ export default async function Tutor() {
   if (tutors.error) throw tutors.error;
   if (lessons.error) throw lessons.error;
   return <main className="shell stack">
-    <header className="overview-head"><div><h1>Tutor</h1><p className="muted">Jam tersedia, honor per sesi, dan jadwal mengajar.</p></div></header>
+    <header className="overview-head">
+      <div><h1>Tutor</h1><p className="muted">Jam tersedia, honor per sesi, dan jadwal mengajar.</p></div>
+      <Link className="button" href="/admin/les/tutor/baru"><UserPlus size={16} />Tambah tutor</Link>
+    </header>
     <section className="card stack">
       {tutors.data.length ? <ul className={styles.rows}>{tutors.data.map((tutor) => {
         const today = lessons.data.filter(({ tutor_id }) => tutor_id === tutor.id).length;
@@ -34,8 +37,7 @@ export default async function Tutor() {
             <ChevronRight size={16} aria-hidden="true" />
           </span>
         </Link></li>;
-      })}</ul> : <div className="empty-log"><GraduationCap size={28} /><strong>Belum ada tutor</strong><p>Tambahkan tutor pertama di bawah.</p></div>}
+      })}</ul> : <div className="empty-log"><GraduationCap size={28} /><strong>Belum ada tutor</strong><Link href="/admin/les/tutor/baru">Tambahkan tutor pertama</Link></div>}
     </section>
-    <section className="card stack" id="baru"><h2>Tambah tutor</h2><TutorForm /></section>
   </main>;
 }

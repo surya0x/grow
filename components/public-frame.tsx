@@ -12,5 +12,5 @@ export function PublicFrame({ title, detail, children }: { title: string; detail
 }
 
 export function DeadLink() {
-  return <PublicFrame title="Tautan tidak berlaku" detail="Tautan ini sudah dipakai, diganti, atau kedaluwarsa. Minta tautan baru ke pengelola Grow." />;
+  return <PublicFrame title="Tautan tidak berlaku" detail="Tautan ini sudah dimatikan, diganti, atau kedaluwarsa. Minta tautan baru ke pengelola Grow." />;
 }

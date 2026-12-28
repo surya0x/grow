@@ -50,7 +50,7 @@ export async function adminIdForEmail(email: string) {
 export const requireStudent = cache(async (): Promise<SessionUser> => {
   const claims = await currentClaims();
   if (!claims?.sub) redirect('/masuk');
-  if (await isAdmin(claims.sub)) redirect('/admin');
+  if (await isAdmin(claims.sub)) redirect('/admin/les');
   if (!hasGoogleProvider(claims) || !hasAmr(claims, 'oauth')) redirect('/masuk');
   return { id: claims.sub, email: claims.email };
 });

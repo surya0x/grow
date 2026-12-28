@@ -8,7 +8,8 @@ import {
   type CyclePhase, type ResultItem,
 } from "@/lib/results";
 import { service } from "@/lib/supabase";
-import { ArrowRight, CalendarDays, CalendarRange, ChevronDown, Clock3, FileText, History } from "lucide-react";
+import { dayLabel, timeRange } from "@/lib/les";
+import { ArrowRight, CalendarDays, CalendarRange, ChevronDown, Clock3, FileText, GraduationCap, History } from "lucide-react";
 import { OpeningCountdown } from "./opening-countdown";
 import styles from "./dashboard.module.css";
 
@@ -21,6 +22,7 @@ type AssignedCycle = { id: string; name: string; report_month: string; subject: 
   `${CyclePhase}_package_id` | `${CyclePhase}_open` | `${CyclePhase}_close` | `${CyclePhase}_title`, string
 > & Record<`${CyclePhase}_attempt_id` | `${CyclePhase}_finished_at`, string | null>;
 type FinishedAttempt = { id: string; result: ResultItem[] };
+type Lesson = { id: string; subject: string; tutor: string; starts_at: string; ends_at: string; place: string; meeting_url: string | null };
 
 const PHASES = ["awal", "akhir"] as const;
 
@@ -89,7 +91,7 @@ export default async function StudentDashboard({ searchParams }: { searchParams:
   const expiry = await db.rpc("finish_expired", { p_user: user.id });
   if (expiry.error) throw expiry.error;
 
-  const [assigned, active, history] = await Promise.all([
+  const [assigned, active, history, lessons] = await Promise.all([
     db.rpc("student_grow_cycles", { p_user: user.id }),
     db.from("attempts")
       .select("id, cycle_id, title, subject, deadline_at")
@@ -105,11 +107,14 @@ export default async function StudentDashboard({ searchParams }: { searchParams:
       .order("id", { ascending: false })
       .range(from, from + PAGE_SIZE - 1)
       .returns<HistoryEntry[]>(),
+    db.rpc("student_lessons", { p_user: user.id }),
   ]);
   if (assigned.error) throw assigned.error;
   if (active.error) throw active.error;
   if (history.error?.code === "PGRST103") notFound();
   if (history.error) throw history.error;
+  if (lessons.error) throw lessons.error;
+  const upcoming = (lessons.data ?? []) as Lesson[];
 
   const cycles = assigned.data as AssignedCycle[];
   const packageIds = new Set<string>();
@@ -145,8 +150,8 @@ export default async function StudentDashboard({ searchParams }: { searchParams:
   return (
     <main className={`shell stack ${styles.dashboard}`}>
       <header className={`${styles.welcome} motion-enter`}>
-        <p className="eyebrow">RUANG MURID · KELAS 9</p>
-        <h1>Tryout saya</h1>
+        <p className="eyebrow">RUANG MURID</p>
+        <h1>{upcoming.length > 0 ? "Belajar saya" : "Tryout saya"}</h1>
         <p>{user.email}</p>
         <div className={styles.shortcuts}>
           {active.data[0] && <Link className="button" href={`/murid/tryout/${active.data[0].id}`}>Lanjutkan tryout <ArrowRight size={16}/></Link>}
@@ -155,6 +160,20 @@ export default async function StudentDashboard({ searchParams }: { searchParams:
       </header>
 
       {tryout === "jadwal" && <p className="notice" role="status">Tryout belum dapat dimulai. Periksa kembali jadwal dan ketersediaan paket.</p>}
+
+      {upcoming.length > 0 && <section className={`stack ${styles.history}`} aria-labelledby="kelas-les">
+        <h2 id="kelas-les"><GraduationCap/>Kelas les berikutnya</h2>
+        <ul>
+          {upcoming.map((lesson) => <li key={lesson.id} className={styles.lesson}>
+            <div>
+              <strong>{lesson.subject} · {lesson.tutor}</strong>
+              <p>{dayLabel(lesson.starts_at)}, {timeRange(lesson.starts_at, lesson.ends_at)} WIB</p>
+              {lesson.place && <p>{lesson.place}</p>}
+            </div>
+            {lesson.meeting_url && <a className="button secondary" href={lesson.meeting_url} target="_blank" rel="noreferrer">Buka kelas</a>}
+          </li>)}
+        </ul>
+      </section>}
 
       <section className="stack" aria-labelledby="jadwal-tryout">
         <h2 id="jadwal-tryout"><CalendarDays/>Jadwal tryout</h2>

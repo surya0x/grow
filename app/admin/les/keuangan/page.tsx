@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { Wallet } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
-import { addDays, dayStart, isoDay, rupiah, shortDay } from "@/lib/les";
+import { dayStart, isoDay, rupiah, shortDay } from "@/lib/les";
 import { service } from "@/lib/supabase";
 import tools from "../../admin-tools.module.css";
-import { currentMonth, isMonth, monthLabel } from "../../jadwal/dates";
+import { currentMonth, isMonth, monthLabel, shiftMonth } from "../../jadwal/dates";
 import { addCashEntry, voidCashEntry } from "../actions";
-import { ActionForm, ConfirmButton } from "../forms";
+import { ActionForm, ConfirmButton, MoneyInput } from "../forms";
 import styles from "../les.module.css";
+import { MonthNav } from "../month-nav";
 
 export const metadata: Metadata = { title: "Keuangan" };
 
@@ -20,13 +21,12 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
   await requireAdmin();
   const { bulan } = await searchParams;
   const month = isMonth(bulan) ? bulan : currentMonth();
-  const next = addDays(`${month}-28`, 4).slice(0, 7);
   const today = isoDay(new Date());
   const db = service();
   const [months, entries] = await Promise.all([
     db.rpc("cash_months", { p_month: `${month}-01` }),
     db.from("cash_entries").select("id,direction,amount,category,note,happened_on,invoice_id,payroll_id,voided_at")
-      .gte("happened_on", `${month}-01`).lt("happened_on", `${next}-01`)
+      .gte("happened_on", `${month}-01`).lt("happened_on", `${shiftMonth(month, 1)}-01`)
       .order("happened_on", { ascending: false }).order("created_at", { ascending: false }).limit(500).returns<Entry[]>(),
   ]);
   if (months.error) throw months.error;
@@ -38,7 +38,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
   return <main className="shell stack">
     <header className="overview-head">
       <div><h1>Keuangan</h1><p className="muted">Uang yang benar-benar masuk dan keluar pada {monthLabel(month)}.</p></div>
-      <form className={styles.oneLine}><label className={tools.field}>Bulan<input type="month" name="bulan" required defaultValue={month} /></label><button className="button secondary">Tampilkan</button></form>
+      <MonthNav month={month} path="/admin/les/keuangan" />
     </header>
     <dl className={`${tools.counts} ${tools.counts3}`}>
       <div><dt>Kas masuk</dt><dd>{rupiah(cash_in)}</dd></div>
@@ -74,7 +74,7 @@ export default async function Keuangan({ searchParams }: { searchParams: Promise
             <label><input type="radio" name="direction" value="out" defaultChecked />Keluar</label>
             <label><input type="radio" name="direction" value="in" />Masuk</label>
           </div>
-          <label className={tools.field}>Jumlah (Rp)<input name="amount" inputMode="numeric" required placeholder="150.000" /></label>
+          <label className={tools.field}>Jumlah (Rp)<MoneyInput name="amount" placeholder="150.000" /></label>
           <label className={tools.field}>Kategori<input name="category" required maxLength={60} list="kategori" /></label>
           <datalist id="kategori">{["Sewa tempat", "Alat tulis", "Fotokopi", "Internet", "Promosi"].map((name) => <option key={name} value={name} />)}</datalist>
           <label className={tools.field}>Tanggal<input name="on" type="date" required defaultValue={today} /></label>

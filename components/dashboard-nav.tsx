@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Banknote, CalendarClock, CalendarDays, ChartNoAxesCombined, ChevronRight, GraduationCap, House, Layers, LayoutDashboard, LogOut, PanelLeft, ReceiptText, ShieldCheck, UserRound, Users, Wallet } from 'lucide-react';
+import { Banknote, CalendarClock, CalendarDays, ChartNoAxesCombined, ChevronRight, GraduationCap, House, Layers, LayoutDashboard, LogOut, Menu, ReceiptText, ShieldCheck, Users, Wallet } from 'lucide-react';
 import { signOut } from '@/app/auth/actions';
 import { Brand } from './brand';
 import { GlassBar } from './glass-bar';
@@ -11,15 +11,14 @@ const sections = [
   ['Operasional les', [
     ['/admin/les', 'Hari ini', 'Hari ini', House],
     ['/admin/les/kelas', 'Jadwal kelas', 'Kelas', CalendarClock],
-    ['/admin/les/murid', 'Murid les', 'Murid', UserRound],
-    ['/admin/les/tutor', 'Tutor', 'Tutor', GraduationCap],
+    ['/admin/murid', 'Murid', 'Murid', Users],
     ['/admin/les/tagihan', 'Tagihan', 'Tagihan', ReceiptText],
+    ['/admin/les/tutor', 'Tutor', 'Tutor', GraduationCap],
     ['/admin/les/keuangan', 'Keuangan', 'Kas', Wallet],
     ['/admin/les/gaji', 'Honor tutor', 'Honor', Banknote],
   ]],
   ['Tryout TKA SMP', [
     ['/admin', 'Ringkasan', 'Ringkasan', LayoutDashboard],
-    ['/admin/murid', 'Akun murid', 'Akun', Users],
     ['/admin/jadwal', 'Jadwal tryout', 'Jadwal', CalendarDays],
     ['/admin/paket', 'Paket soal', 'Paket', Layers],
     ['/admin/hasil', 'Hasil murid', 'Hasil', ChartNoAxesCombined],
@@ -44,23 +43,16 @@ export function DashboardNav({ admin = false }: { admin?: boolean }) {
   </header>;
 
   const active = activePage(path);
-  const other = path.startsWith('/admin/les')
-    ? { href: '/admin', label: 'Buka tryout' }
-    : { href: '/admin/les', label: 'Buka operasional les' };
+  const section = sections.find(([, links]) => links.some((link) => link === active)) ?? sections[0];
+  const current = (href: string) => active?.[0] === href ? 'page' as const : undefined;
+  const groups = sections.map(([title, links]) => <div className="rail-group" key={title}>
+    <p className="rail-section">{title}</p>
+    <div>{links.map(([href, label, , Icon]) => <Link key={href} href={href} aria-current={current(href)}><Icon size={16}/>{label}</Link>)}</div>
+  </div>);
   return <>
     <aside className="rail">
       <Brand />
-      <nav aria-label="Navigasi admin">
-        {sections.map(([title, links]) => <div className="rail-group" key={title} data-current={links.some((link) => link === active) ? '' : undefined}>
-          <p className="rail-section">{title}</p>
-          <div>{links.map(([href, label, shortLabel, Icon]) => <Link key={href} href={href} aria-current={active?.[0] === href ? 'page' : undefined}>
-            <Icon size={16}/>
-            <span className="nav-label-full">{label}</span>
-            <span className="nav-label-short" aria-hidden="true">{shortLabel}</span>
-          </Link>)}</div>
-        </div>)}
-      </nav>
-      <p className="rail-switch"><Link href={other.href}>{other.label}</Link></p>
+      <nav aria-label="Navigasi admin">{groups}</nav>
       <footer>
         <div className="rail-account">
           <span className="rail-avatar" aria-hidden="true"><ShieldCheck size={16}/></span>
@@ -70,9 +62,17 @@ export function DashboardNav({ admin = false }: { admin?: boolean }) {
       </footer>
     </aside>
     <header className="admin-head">
-      <GlassBar><div className="crumb"><PanelLeft size={15}/>Dasbor<ChevronRight size={13}/>
+      <GlassBar><div className="crumb">{section[0]}<ChevronRight size={13}/>
         <strong>{active?.[1]}</strong>
       </div></GlassBar>
     </header>
+    {/* Phones: the four busiest pages of the current section, everything else one tap further. */}
+    <nav className="tabbar" aria-label="Navigasi cepat">
+      {section[1].slice(0, 4).map(([href, label, shortLabel, Icon]) => <Link key={href} href={href} aria-label={label} aria-current={current(href)}><Icon size={20}/>{shortLabel}</Link>)}
+      <button type="button" popoverTarget="menu-admin"><Menu size={20}/>Menu</button>
+    </nav>
+    <div id="menu-admin" className="menu-sheet" popover="auto" onClick={(event) => {
+      if ((event.target as Element).closest('a')) event.currentTarget.hidePopover();
+    }}><nav aria-label="Semua menu">{groups}</nav></div>
   </>;
 }

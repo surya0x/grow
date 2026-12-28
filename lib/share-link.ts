@@ -9,14 +9,14 @@ const hash = (token: string) => createHash("sha256").update(token).digest("hex")
 export const tokenHash = (token: string) => (TOKEN.test(token) ? hash(token) : null);
 
 /**
- * Creates a link and retires the previous one for the same lesson or student.
+ * A tutor's link opens all of their lessons; a parent's link opens one child's recap and retires the previous one.
  * The token exists only in the returned URL; the database keeps its hash.
  */
-export async function createShareLink(target: { lesson: string } | { learner: string }) {
+export async function createShareLink(target: { tutor: string } | { learner: string }) {
   const token = randomBytes(32).toString("base64url");
-  const [path, ids] = "lesson" in target
-    ? ["laporan", { p_lesson: target.lesson, p_learner: null }]
-    : ["rekap", { p_lesson: null, p_learner: target.learner }];
+  const [path, ids] = "tutor" in target
+    ? ["laporan", { p_tutor: target.tutor, p_learner: null }]
+    : ["rekap", { p_tutor: null, p_learner: target.learner }];
   const { data, error } = await service().rpc("create_share_link", { p_hash: hash(token), ...ids });
   if (error) throw error;
   return { url: new URL(`/${path}/${token}`, process.env.SITE_URL).href, expiresAt: data as string };

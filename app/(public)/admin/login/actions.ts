@@ -39,7 +39,7 @@ export async function signInAdmin(form: FormData) {
   const { data, error } = await (await session()).auth.signInWithPassword({ email, password });
   if (error && (error.status ?? 500) >= 500) redirect(`${login}?status=unavailable`);
   if (error || data.user?.id !== id) redirect(`${login}?status=invalid`);
-  redirect('/admin');
+  redirect('/admin/les');
 }
 
 // Never write a recovery session into the browser's login cookies.

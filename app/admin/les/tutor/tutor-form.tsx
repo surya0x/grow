@@ -1,7 +1,7 @@
 import { WEEKDAYS } from "@/lib/les";
 import tools from "../../admin-tools.module.css";
 import { saveTutor } from "../actions";
-import { ActionForm } from "../forms";
+import { ActionForm, MoneyInput } from "../forms";
 import styles from "../les.module.css";
 
 export type TutorValues = {
@@ -15,7 +15,7 @@ export function TutorForm({ tutor }: { tutor?: TutorValues }) {
       <label className={tools.field}>Nama tutor<input name="name" required maxLength={120} defaultValue={tutor?.name} /></label>
       <label className={tools.field}>Mata pelajaran<input name="subjects" maxLength={200} defaultValue={tutor?.subjects} placeholder="Matematika, Fisika" /></label>
       <label className={tools.field}>WhatsApp (opsional)<input name="phone" type="tel" defaultValue={tutor?.phone ?? ""} placeholder="0812…" /></label>
-      <label className={tools.field}>Honor per sesi (Rp)<input name="fee" inputMode="numeric" required defaultValue={tutor?.session_fee} placeholder="100.000" /></label>
+      <label className={tools.field}>Honor per sesi (Rp)<MoneyInput name="fee" value={tutor?.session_fee} placeholder="100.000" /></label>
     </div>
     <fieldset className={tools.phase}>
       <legend>Jam tersedia</legend>
@@ -28,6 +28,9 @@ export function TutorForm({ tutor }: { tutor?: TutorValues }) {
         </div>;
       })}</div>
     </fieldset>
-    {tutor && <label className={tools.check}><input type="checkbox" name="active" defaultChecked={tutor.active} />Tutor aktif</label>}
+    {tutor && <>
+      <label className={tools.check}><input type="checkbox" name="active" defaultChecked={tutor.active} />Tutor aktif</label>
+      <p className="muted">Mengganti nomor WhatsApp atau menonaktifkan tutor mematikan tautan yang sudah dikirim.</p>
+    </>}
   </ActionForm>;
 }

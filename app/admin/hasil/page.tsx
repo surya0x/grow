@@ -558,7 +558,7 @@ async function AttemptDetail({
             Unduh PDF
           </a>
           {student && (
-            <Link href={`/admin/murid?murid=${student.id}`} className="button secondary">
+            <Link href={`/admin/murid/${student.id}`} className="button secondary">
               <User size={15} />
               Profil murid
             </Link>
@@ -1002,7 +1002,7 @@ export default async function Hasil({ searchParams }: { searchParams: Promise<Re
                       return (
                         <tr key={row.key}>
                           <th scope="row">
-                            <Link href={`/admin/murid?murid=${row.userId}`} className={styles.studentLink}>
+                            <Link href={`/admin/murid/${row.userId}`} className={styles.studentLink}>
                               {row.name}
                             </Link>
                             {row.email && <><br /><small className="muted">{row.email}</small></>}
