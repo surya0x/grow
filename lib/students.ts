@@ -7,6 +7,7 @@ type PhaseState = 'running' | 'done' | null;
 export type Student = {
   id: string;
   name: string;
+  /** Empty for a student who only uses a personal link. */
   email: string;
   selected: boolean;
   awal: PhaseState;

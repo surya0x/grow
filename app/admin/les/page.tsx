@@ -82,12 +82,12 @@ export default async function LesHariIni() {
         <section className="card stack" id="laporan">
           <h2>Menunggu laporan</h2>
           {byTutor.size ? <>
-            <p className="muted">Kuota murid, tagihan, dan honor baru dihitung setelah laporan masuk.</p>
+            <p className="muted">{tutors.count === 1 ? "Ketuk kelasnya untuk mengisi laporan. Kuota dan tagihan dihitung setelah itu." : "Kuota murid, tagihan, dan honor baru dihitung setelah laporan masuk."}</p>
             {[...byTutor.values()].map((own) => <div className={styles.group} key={own[0].tutor.id}>
               <div className={tools.headingRow}>
                 <h3>{own[0].tutor.name} · {own.length} sesi</h3>
-                <ShareLink action={createTutorLink.bind(null, own[0].tutor.id)} label="Minta laporan" copy={false} phone={own[0].tutor.phone}
-                  message={tutorLinkText(own[0].tutor.name, own.length, "{url}")} />
+                {tutors.count !== 1 && <ShareLink action={createTutorLink.bind(null, own[0].tutor.id)} label="Minta laporan" copy={false} phone={own[0].tutor.phone}
+                  message={tutorLinkText(own[0].tutor.name, own.length, "{url}")} />}
               </div>
               <ul className={styles.rows}>{own.map((lesson) => <li key={lesson.id}><LessonLink lesson={lesson} showDay /></li>)}</ul>
             </div>)}

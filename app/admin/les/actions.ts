@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { ATTENDANCE, isDay, phoneNumber, rupiahAmount, WEEKDAYS } from "@/lib/les";
-import { createShareLink } from "@/lib/share-link";
+import { createShareLink, createStudentLink } from "@/lib/share-link";
 import { service } from "@/lib/supabase";
 import { isCycleId as isId, isMonth, parseWib } from "../jadwal/dates";
 import { reportRows } from "./report-rows";
@@ -222,6 +222,28 @@ export async function reopenLesson(id: string, _: FormState): Promise<FormState>
   if (error) return failure("reopen_lesson", error);
   refresh();
   return { saved: "Kehadiran dibuka lagi dan kuota dikembalikan." };
+}
+
+/** The account behind it is created on first use, so this also works for a learner who never signed in. */
+export async function createTryoutLink(learner: string): Promise<LinkState> {
+  await requireAdmin();
+  if (!isId(learner)) return { error: messages["Learner unavailable"] };
+  try {
+    const link = await createStudentLink(learner);
+    refresh();
+    return link;
+  } catch (error) {
+    return failure("create_student_link", error as { message: string });
+  }
+}
+
+export async function revokeTryoutLinks(id: string, _: FormState): Promise<FormState> {
+  await requireAdmin();
+  if (!isId(id)) return { error: messages["Learner unavailable"] };
+  const { error } = await service().rpc("revoke_student_links", { p_learner: id });
+  if (error) return failure("revoke_student_links", error);
+  refresh();
+  return { saved: "Semua tautan tryout murid ini dimatikan." };
 }
 
 async function shareLink(target: Parameters<typeof createShareLink>[0]): Promise<LinkState> {

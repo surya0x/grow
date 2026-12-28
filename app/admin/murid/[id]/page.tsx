@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, CalendarPlus, FileCheck2, Link2, MessageCircle } from "lucide-react";
+import { ArrowLeft, CalendarPlus, FileCheck2, Link2, Link2Off, MessageCircle } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
-import { ATTENDANCE, rupiah, similarName, whatsappUrl } from "@/lib/les";
+import { ATTENDANCE, rupiah, shortDay, similarName, tryoutText, whatsappUrl } from "@/lib/les";
 import { loadStudents, type Student } from "@/lib/students";
 import { service } from "@/lib/supabase";
 import tools from "../../admin-tools.module.css";
 import { isCycleId as isId } from "../../jadwal/dates";
-import { linkAccount } from "../../les/actions";
+import { createTryoutLink, linkAccount, revokeTryoutLinks } from "../../les/actions";
 import { invoiceFields, learnerOverviews, lessonFields, type InvoiceRow, type LearnerOverview, type LessonRow } from "../../les/data";
-import { ConfirmButton } from "../../les/forms";
+import { ConfirmButton, ShareLink } from "../../les/forms";
 import styles from "../../les/les.module.css";
 import { LessonLink } from "../../les/lesson-row";
 import directory from "../directory.module.css";
@@ -64,7 +64,7 @@ function LessonHistory({ learner, lessons }: { learner: string; lessons: LessonR
 
 function AccountOnly({ account, learners, page }: { account: Student; learners: LearnerOverview[]; page: number }) {
   return <main className={`shell stack ${directory.directory}`}>
-    <Head name={account.name} detail={account.email} />
+    <Head name={account.name} detail={account.email || "Tautan pribadi"} />
     <SameChild pairs={learners.filter((learner) => !learner.user_id && similarName(learner.name, account.name))
       .map((learner) => ({ learner: learner.id, account: account.id, label: [learner.name, learner.level || "murid les"].join(" · ") }))} />
     <TryoutHistory userId={account.id} page={page} path={`/admin/murid/${account.id}`} />
@@ -93,7 +93,7 @@ export default async function ProfilMurid({ params, searchParams }: {
   const db = service();
   const now = new Date().toISOString();
   const attended = () => db.from("lesson_learners").select("lesson:lessons!inner(id,starts_at,status)").eq("learner_id", id);
-  const [learner, next, past, invoices, recap] = await Promise.all([
+  const [learner, next, past, invoices, recap, link] = await Promise.all([
     db.from("learners").select("*").eq("id", id).returns<LearnerValues[]>().single(),
     attended().eq("lesson.status", "scheduled").gt("lesson.starts_at", now)
       .order("lesson(starts_at)").limit(3).returns<{ lesson: { id: string } }[]>(),
@@ -101,8 +101,9 @@ export default async function ProfilMurid({ params, searchParams }: {
       .order("lesson(starts_at)", { ascending: false }).limit(30).returns<{ lesson: { id: string } }[]>(),
     db.from("invoices").select(invoiceFields).eq("learner_id", id).order("issued_on", { ascending: false }).limit(12).returns<InvoiceRow[]>(),
     db.rpc("recap_state", { p_learner: id }),
+    db.rpc("student_link_expiry", { p_learner: id }),
   ]);
-  for (const { error } of [learner, next, past, invoices, recap]) if (error) throw error;
+  for (const { error } of [learner, next, past, invoices, recap, link]) if (error) throw error;
   const lessons = await db.from("lessons").select(lessonFields).in("id", [...next.data!, ...past.data!].map(({ lesson }) => lesson.id))
     .order("starts_at", { ascending: false }).returns<LessonRow[]>();
   if (lessons.error) throw lessons.error;
@@ -150,6 +151,14 @@ export default async function ProfilMurid({ params, searchParams }: {
             <FileCheck2 size={16} />{status.pending ? "Periksa rekap" : "Buka rekap"}
           </Link>
         </section>
+        {values.active && <section className="card stack">
+          <h2>Tautan tryout murid</h2>
+          <ShareLink action={createTryoutLink.bind(null, id)} live={Boolean(link.data)} phone={values.guardian_phone} message={tryoutText(values, "{url}")}
+            note={link.data
+              ? `Ada tautan aktif sampai ${shortDay(link.data as string)}. Mengirim lagi tidak mematikan yang lama.`
+              : "Murid mengerjakan tryout tanpa login. Nilainya baru terlihat lewat tautan ini setelah rekapnya disetujui."} />
+          {link.data && <ConfirmButton action={revokeTryoutLinks.bind(null, id)} question={`Matikan semua tautan tryout ${values.name}? Bila sedang mengerjakan, murid akan keluar.`}><Link2Off size={15} />Matikan tautan</ConfirmButton>}
+        </section>}
         <section className="card stack">
           <h2>Tagihan</h2>
           {invoices.data!.length ? <ul className={styles.rows}>{invoices.data!.map((invoice) => <li key={invoice.id}>

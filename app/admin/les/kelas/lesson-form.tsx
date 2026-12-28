@@ -17,10 +17,11 @@ export function LessonForm({ lesson, values, tutors, learners, following = 0 }: 
   const subjects = [...new Set(tutors.flatMap(({ subjects }) => subjects.split(",").map((name) => name.trim()).filter(Boolean)))];
   return <ActionForm action={lesson ? updateLesson.bind(null, lesson) : scheduleLessons} submit={lesson ? "Simpan perubahan" : "Simpan jadwal"}>
     <div className={styles.fields}>
-      <label className={tools.field}>Tutor<select name="tutor" required defaultValue={values.tutor ?? ""}>
-        <option value="" disabled>Pilih tutor</option>
-        {tutors.map(({ id, name, subjects }) => <option key={id} value={id}>{name}{subjects && ` · ${subjects}`}</option>)}
-      </select></label>
+      {tutors.length === 1 ? <input type="hidden" name="tutor" value={tutors[0].id} />
+        : <label className={tools.field}>Tutor<select name="tutor" required defaultValue={values.tutor ?? ""}>
+          <option value="" disabled>Pilih tutor</option>
+          {tutors.map(({ id, name, subjects }) => <option key={id} value={id}>{name}{subjects && ` · ${subjects}`}</option>)}
+        </select></label>}
       <label className={tools.field}>Mata pelajaran<input name="subject" required maxLength={80} list="mapel" defaultValue={values.subject} /></label>
       <datalist id="mapel">{subjects.map((name) => <option key={name} value={name} />)}</datalist>
       <label className={tools.field}>Mulai (WIB)<input name="starts" type="datetime-local" required defaultValue={values.starts && localWib(values.starts)} /></label>

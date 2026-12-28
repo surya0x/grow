@@ -235,10 +235,64 @@ do $$ begin assert public.read_parent_link(repeat('d', 64))::text !~ 'Tryout Rah
 
 -- Changing the guardian's number cuts off the previous recipient for good; other edits keep the link.
 do $$ begin assert public.read_parent_link(repeat('d', 64)) is not null, 'edits that keep the number keep the link'; end $$;
+-- Student link: opens that child's account only, holds back scores until approval, and survives a second link.
+select pg_temp.rejects(format('select public.create_student_link(%L, %L)', repeat('9', 64), pg_temp.id('aulia')), 'Link target unavailable');
+select public.save_learner(pg_temp.id('aulia'), pg_temp.id('account'), 'Aulia', 'SMP 9', 'Bu Rina', '628111111111', 2, 600000, 'end', true, true);
+select public.create_student_link(repeat('9', 64), pg_temp.id('aulia'));
+select public.create_student_link(repeat('6', 64), pg_temp.id('aulia'));
+do $$ declare me jsonb := public.read_student_link(repeat('9', 64)); begin
+  assert me->>'user' = pg_temp.id('account')::text and me = public.read_student_link(repeat('6', 64)), 'both links open the same student';
+  assert me->'approved' = '[]'::jsonb, 'the score waits for approval';
+  assert public.read_parent_link(repeat('9', 64)) is null and public.read_tutor_link(repeat('9', 64)) is null, 'and open nothing else';
+  assert public.read_student_link(repeat('d', 64)) is null, 'a parent link cannot sit a tryout';
+end $$;
+select public.approve_recap(pg_temp.id('aulia'), public.recap_state(pg_temp.id('aulia'))->>'version', null);
+do $$ begin
+  assert jsonb_array_length(public.read_student_link(repeat('9', 64))->'approved') = 1, 'approval releases the score';
+  assert (select s->>'name' = 'Aulia' from jsonb_array_elements(public.grow_students(null)) s where s->>'id' = pg_temp.id('account')::text), 'rosters use the learner name';
+end $$;
+select public.save_learner(pg_temp.id('aulia'), pg_temp.id('account'), 'Aulia', 'SMP 9', 'Bu Rina', '628111111111', 2, 600000, 'end', false, true);
+do $$ begin assert public.read_student_link(repeat('9', 64)) is null, 'an inactive student is locked out'; end $$;
+select public.save_learner(pg_temp.id('aulia'), pg_temp.id('account'), 'Aulia', 'SMP 9', 'Bu Rina', '628111111111', 2, 600000, 'end', true, true);
+do $$ begin
+  assert public.read_student_link(repeat('9', 64)) is null and public.read_student_link(repeat('6', 64)) is null, 'coming back does not revive old links';
+end $$;
+-- Switching accounts: the old link opens neither the new account nor, after switching back, the first one.
+select public.create_student_link(repeat('4', 64), pg_temp.id('aulia'));
+do $$ begin assert public.read_student_link(repeat('4', 64)) is not null, 'a fresh link works'; end $$;
+select public.save_learner(pg_temp.id('aulia'), pg_temp.id('account'), 'Aulia P', 'SMP 9', 'Bu Rina', '628111111111', 4, 700000, 'end', true, true);
+do $$ begin assert public.read_student_link(repeat('4', 64)) is not null, 'other edits keep it'; end $$;
+insert into auth.users (id, email, email_confirmed_at)
+  select gen_random_uuid(), 'les2-' || gen_random_uuid() || '@example.test', now() returning id \gset second_
+select public.save_learner(pg_temp.id('aulia'), :'second_id', 'Aulia', 'SMP 9', 'Bu Rina', '628111111111', 2, 600000, 'end', true, true);
+do $$ begin assert public.read_student_link(repeat('4', 64)) is null, 'an old link does not open the replacement account'; end $$;
+select public.save_learner(pg_temp.id('aulia'), pg_temp.id('account'), 'Aulia', 'SMP 9', 'Bu Rina', '628111111111', 2, 600000, 'end', true, true);
+do $$ begin assert public.read_student_link(repeat('4', 64)) is null, 'nor the first one after switching back'; end $$;
+select public.create_student_link(repeat('0', 64), pg_temp.id('aulia'));
+insert into public.admin_users (user_id) values (pg_temp.id('account'));
+do $$ begin assert public.read_student_link(repeat('0', 64)) is null, 'a link never opens an admin account'; end $$;
+delete from public.admin_users where user_id = pg_temp.id('account');
+do $$ begin assert public.read_student_link(repeat('0', 64)) is not null, 'the admin check alone blocked it'; end $$;
+select public.revoke_student_links(pg_temp.id('aulia'));
+do $$ begin
+  assert public.read_student_link(repeat('0', 64)) is null, 'revoking ends it';
+  assert public.read_parent_link(repeat('d', 64)) is not null, 'but not the parent link';
+end $$;
+insert into auth.users (id, email, email_confirmed_at) select gen_random_uuid(), t.email, now() from public.tryout_account(pg_temp.id('bima')) t;
+do $$ declare found record; begin
+  select * into found from public.tryout_account(pg_temp.id('bima'));
+  assert found.user_id is null and found.placeholder is not null, 'an interrupted placeholder is found again';
+  perform public.link_learner_account(pg_temp.id('bima'), found.placeholder);
+  assert (select s->>'email' = '' and s->>'name' = 'Bima' from jsonb_array_elements(public.grow_students(null)) s where s->>'id' = found.placeholder::text), 'its address is not shown';
+end $$;
+select public.create_student_link(repeat('5', 64), pg_temp.id('bima'));
 select public.create_share_link(repeat('f', 64), null, pg_temp.id('bima')) from (
   select public.approve_recap(pg_temp.id('bima'), public.recap_state(pg_temp.id('bima'))->>'version', null)) approved;
-select public.save_learner(pg_temp.id('bima'), null, 'Bima', 'SMP 9', '', '628222222222', 8, 900000, 'start', true, true);
-do $$ begin assert public.read_parent_link(repeat('f', 64)) is null, 'a new number revokes the old link'; end $$;
+select public.save_learner(pg_temp.id('bima'), (select user_id from public.learners where id = pg_temp.id('bima')), 'Bima', 'SMP 9', '', '628222222222', 8, 900000, 'start', true, true);
+do $$ begin
+  assert public.read_parent_link(repeat('f', 64)) is null, 'a new number revokes the old link';
+  assert public.read_student_link(repeat('5', 64)) is null, 'and the tryout link sent to it';
+end $$;
 select public.approve_recap(pg_temp.id('bima'), public.recap_state(pg_temp.id('bima'))->>'version', null);
 do $$ begin
   assert public.read_parent_link(repeat('f', 64)) is null, 'approving again does not revive it';

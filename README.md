@@ -33,7 +33,7 @@ Menu **Operasional les** di dasbor admin (`/admin/les`) mencatat tutor, murid, j
 
 ## Deploy
 
-- Fitur les membutuhkan migrasi `012_les.sql`, `013_murid_rekap.sql`, dan `014_alur_harian.sql`. Terapkan sebelum merilis kode, dan pastikan `SITE_URL` benar karena tautan tutor dan orang tua memakainya.
+- Fitur les membutuhkan migrasi `012_les.sql`, `013_murid_rekap.sql`, `014_alur_harian.sql`, dan `015_tautan_tryout.sql`. Terapkan sebelum merilis kode, dan pastikan `SITE_URL` benar karena tautan tutor dan orang tua memakainya.
 
 - Terapkan migrasi dan `supabase/seed.sql` ke proyek Supabase yang digunakan aplikasi. Set `SITE_URL` ke URL publik HTTPS. Aktifkan `pg_cron` sebelum migrasi jika ingin finalisasi terjadwal tiap menit; tanpa itu, batas waktu tetap dipaksa oleh database dan percobaan kedaluwarsa ditutup saat dasbor atau ujian diakses.
 - Di Google Auth Platform buat klien OAuth **Web application** dengan origin `SITE_URL` dan redirect URI `SUPABASE_URL/auth/v1/callback`. Simpan ID dan secret di Supabase Auth → Providers → Google. Aktifkan hanya Google untuk OAuth. Izinkan `SITE_URL/auth/callback` di Redirect URLs Supabase. Aktifkan hook **Before User Created** `public.grow_google_signup` sebelum membuka pendaftaran. Nonaktifkan anonymous sign-in. Pertahankan Email untuk admin, kode enam digit berlaku 10 menit dan SMTP aktif.

@@ -82,6 +82,10 @@ export function recapText(learner: { name: string; guardian_name: string }, url:
   return `${greeting(learner.guardian_name)}\nIni rekap belajar ${learner.name} di Grow Learning Center:\n${url}\n\nTautan ini hanya untuk keluarga ${learner.name}.`;
 }
 
+export function tryoutText(learner: { name: string; guardian_name: string }, url: string) {
+  return `${greeting(learner.guardian_name)}\nIni tautan tryout ${learner.name} di Grow Learning Center:\n${url}\n\nTidak perlu login. Buka tautan, lalu tekan Masuk. Setelah tryout dimulai, waktunya terus berjalan. Tautan ini khusus untuk ${learner.name}, mohon tidak diteruskan.`;
+}
+
 export function reminderText(
   learner: { name: string; guardian_name: string },
   lesson: { subject: string; starts_at: string; ends_at: string; tutor: string; place: string; meeting_url: string | null },

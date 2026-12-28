@@ -10,6 +10,9 @@ import { saveCycle } from "./actions";
 import type { Student } from "@/lib/students";
 import { subjects } from "./dates";
 
+/** `learner` marks a learner without a tryout account; then `id` is the learner's. */
+export type Participant = Pick<Student, "id" | "name" | "selected" | "awal" | "akhir"> & { detail: string; learner?: boolean };
+
 export type PackagePreview = {
   id: string;
   title: string;
@@ -72,7 +75,7 @@ const phases = [
 ] as const;
 
 export function CycleEditor({ id, initial, locked, packages, students }: {
-  id: string | null; initial: Details; locked: boolean; packages: PackagePreview[]; students: Student[];
+  id: string | null; initial: Details; locked: boolean; packages: PackagePreview[]; students: Participant[];
 }) {
   const [values, setValues] = useState(initial);
   const [error, action, pending] = useActionState(saveCycle.bind(null, id), "");
@@ -225,12 +228,12 @@ function PhaseBadge({ phase, value }: { phase: "Awal" | "Akhir"; value: Student[
   return <span className={`${styles.chip} ${tone}`}>{phase}: {label}</span>;
 }
 
-function Participants({ students }: { students: Student[] }) {
+function Participants({ students }: { students: Participant[] }) {
   const [all, setAll] = useState(false);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState(() => new Set(students.filter((s) => s.selected).map((s) => s.id)));
   const query = search.trim().toLowerCase();
-  const visible = query ? students.filter((s) => s.name.toLowerCase().includes(query) || s.email.toLowerCase().includes(query)) : students;
+  const visible = query ? students.filter((s) => s.name.toLowerCase().includes(query) || s.detail.toLowerCase().includes(query)) : students;
 
   return (
     <fieldset id="peserta" className={`${styles.phase} ${styles.roster}`}>
@@ -263,14 +266,14 @@ function Participants({ students }: { students: Student[] }) {
       </p>
 
       {!all && students.map((s) => selected.has(s.id) !== s.selected && (
-        <input key={s.id} type="hidden" name={s.selected ? "remove" : "add"} value={s.id} />
+        <input key={s.id} type="hidden" name={s.selected ? "remove" : s.learner ? "learner" : "add"} value={s.id} />
       ))}
 
       {!students.length ? (
         <div className="empty-log">
           <Users size={26} />
-          <strong>Belum ada murid terverifikasi</strong>
-          <p>Minta murid masuk dengan Google terlebih dahulu agar muncul dalam daftar.</p>
+          <strong>Belum ada murid</strong>
+          <p>Tambahkan murid les di menu Murid. Murid yang masuk dengan Google juga muncul di sini.</p>
         </div>
       ) : (
         <>
@@ -280,7 +283,7 @@ function Participants({ students }: { students: Student[] }) {
               <Search size={15} />
               <input
                 type="search"
-                placeholder="Cari nama atau email"
+                placeholder="Cari nama, kelas, atau email"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -306,7 +309,7 @@ function Participants({ students }: { students: Student[] }) {
                   />
                   <span>
                     <strong>{s.name}</strong>
-                    <small>{s.email}</small>
+                    <small>{s.detail}</small>
                   </span>
                   {s.selected && (
                     <span className={styles.statusStack}>

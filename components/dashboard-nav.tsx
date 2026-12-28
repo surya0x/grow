@@ -31,7 +31,8 @@ const activePage = (path: string) => pages
   .filter(([href]) => path === href || path.startsWith(`${href}/`))
   .sort(([a], [b]) => b.length - a.length)[0];
 
-export function DashboardNav({ admin = false }: { admin?: boolean }) {
+/** `solo` hides tutor pay while the center has one tutor; the page stays reachable from the tutor's profile. */
+export function DashboardNav({ admin = false, solo = false }: { admin?: boolean; solo?: boolean }) {
   const path = usePathname();
   if (!admin && path.startsWith('/murid/tryout/')) return null;
   const logout = <form action={signOut}><button className="button secondary rail-logout"><LogOut size={14}/>Keluar</button></form>;
@@ -47,7 +48,7 @@ export function DashboardNav({ admin = false }: { admin?: boolean }) {
   const current = (href: string) => active?.[0] === href ? 'page' as const : undefined;
   const groups = sections.map(([title, links]) => <div className="rail-group" key={title}>
     <p className="rail-section">{title}</p>
-    <div>{links.map(([href, label, , Icon]) => <Link key={href} href={href} aria-current={current(href)}><Icon size={16}/>{label}</Link>)}</div>
+    <div>{links.filter(([href]) => !solo || href !== '/admin/les/gaji').map(([href, label, , Icon]) => <Link key={href} href={href} aria-current={current(href)}><Icon size={16}/>{label}</Link>)}</div>
   </div>);
   return <>
     <aside className="rail">

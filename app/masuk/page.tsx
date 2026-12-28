@@ -9,6 +9,8 @@ export default async function Masuk({ searchParams }: { searchParams: Promise<{ 
     {status === 'unavailable' && <p className="notice" role="alert">Login Google belum tersedia. Hubungi pengelola Grow.</p>}
     {status === 'retry' && <p className="notice" role="alert">Login belum selesai. Coba lagi di browser yang sama.</p>}
     {status === 'account' && <p className="notice" role="alert">Gunakan akun Google murid, bukan akun admin.</p>}
+    {status === 'tautan' && <p className="notice" role="alert">Tautan tryout kamu sudah tidak berlaku. Minta tautan baru ke Grow.</p>}
+    <p className="muted">Punya tautan pribadi dari Grow? Buka tautan itu saja, tidak perlu masuk di sini.</p>
     <form className="stack" action={signInGoogle}>
       <SubmitButton className="button secondary" pendingLabel="Menghubungkan ke Google…">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 18 18">

@@ -8,8 +8,13 @@ import { dateLabel } from "@/lib/results";
 import { service } from "@/lib/supabase";
 import styles from "../admin-tools.module.css";
 import { currentMonth, isCycleId, isMonth, localWib, monthLabel } from "./dates";
-import { CycleEditor, type PackagePreview } from "./editor";
+import { CycleEditor, type PackagePreview, type Participant } from "./editor";
 import { loadStudents } from "@/lib/students";
+import { tryoutText } from "@/lib/les";
+import { createTryoutLink } from "../les/actions";
+import { learnerOverviews } from "../les/data";
+import { ShareLink } from "../les/forms";
+import les from "../les/les.module.css";
 
 const cycleFields = "id,name,report_month,subject,awal_package_id,akhir_package_id,awal_open,awal_close,akhir_open,akhir_close";
 const packageFields = "id,title,subject,duration_minutes,published,items";
@@ -37,14 +42,25 @@ export default async function Jadwal({ searchParams }: { searchParams: Promise<R
   if (id && !selected?.data) notFound();
   const cycle = selected?.data;
   const month = isMonth(params.bulan) ? params.bulan : cycle?.report_month.slice(0, 7) ?? currentMonth();
-  const [listed, published, students] = await Promise.all([
+  const [listed, published, students, learners] = await Promise.all([
     db.from("cycles").select(`${cycleFields},cycle_members(count)`).eq("report_month", `${month}-01`).order("awal_open").order("id")
       .returns<(Cycle & { cycle_members: { count: number }[] })[]>(),
     db.from("packages").select(packageFields).eq("published", true).order("title").returns<PackageRow[]>(),
     loadStudents(cycle?.id),
+    learnerOverviews(),
   ]);
   if (listed.error) throw listed.error;
   if (published.error) throw published.error;
+
+  const byAccount = new Map(learners.map((learner) => [learner.user_id, learner]));
+  const members = students.filter((student) => student.selected);
+  // Learners without an account can be picked too; saving gives them one.
+  const participants: Participant[] = [
+    ...students.map((student) => ({ ...student, detail: student.email || byAccount.get(student.id)?.level || "Tautan pribadi" })),
+    ...learners.filter(({ user_id, active }) => active && !user_id).map(({ id, name, level }) => ({
+      id, name, detail: level || "Murid les", selected: false, awal: null, akhir: null, learner: true,
+    })),
+  ];
 
   const locked = students.some((student) => student.awal || student.akhir);
   const rows = published.data;
@@ -157,22 +173,38 @@ export default async function Jadwal({ searchParams }: { searchParams: Promise<R
         )}
       </section>
 
+      {cycle && params.status === "tersimpan" && (
+        <p className={styles.alert} id="tersimpan" data-tone="success" role="status" style={{ scrollMarginTop: 80 }}>
+          <CheckCircle2 size={16} />
+          <span>Jadwal tersimpan untuk {members.length} peserta.{members.length > 0 && " Sekarang kirim tautannya di bawah."}</span>
+        </p>
+      )}
+
+      {cycle && members.length > 0 && <section className="card stack" id="tautan" aria-labelledby="judul-tautan">
+        <h2 id="judul-tautan">Kirim tautan tryout</h2>
+        <p className="muted">Tiap murid punya tautan sendiri dan tidak perlu login. Satu tautan dipakai untuk Awal dan Akhir. Nilainya terlihat lewat tautan setelah rekapnya disetujui.</p>
+        <ul className={les.rows}>{members.map((student) => {
+          const learner = byAccount.get(student.id);
+          const progress = student.akhir === "done" ? "Kedua tryout selesai" : student.akhir ? "Sedang mengerjakan Akhir"
+            : student.awal === "done" ? "Awal selesai" : student.awal ? "Sedang mengerjakan Awal" : "Belum mulai";
+          return <li className={les.row} key={student.id}>
+            <div><strong>{student.name}</strong><p className="muted">{progress}{!learner && " · masuk dengan Google"}</p></div>
+            {learner?.active
+              ? <ShareLink action={createTryoutLink.bind(null, learner.id)} label="Kirim tautan" phone={learner.guardian_phone} message={tryoutText(learner, "{url}")} />
+              : !learner && <Link href={`/admin/murid/${student.id}`}>Jadikan murid les</Link>}
+          </li>;
+        })}</ul>
+      </section>}
+
       <section className="card stack" aria-labelledby="editor">
         <div className={styles.headingRow}>
           <h2 id="editor">{cycle ? `Edit ${cycle.name}` : "Buat siklus baru"}</h2>
           {cycle && (
             <span className={`${styles.chip} ${styles.chipBlue}`}>
-              {students.filter((student) => student.selected).length} peserta terdaftar
+              {members.length} peserta terdaftar
             </span>
           )}
         </div>
-
-        {cycle && params.status === "tersimpan" && (
-          <p className={styles.alert} data-tone="success" role="status">
-            <CheckCircle2 size={16} />
-            <span>Jadwal tersimpan untuk {students.filter((student) => student.selected).length} peserta.</span>
-          </p>
-        )}
 
         <p className="muted">Jadwalkan Tryout Awal sebelum pembelajaran dan Tryout Akhir setelah materi selesai.</p>
 
@@ -189,7 +221,7 @@ export default async function Jadwal({ searchParams }: { searchParams: Promise<R
           initial={initial}
           locked={locked}
           packages={packages}
-          students={students}
+          students={participants}
         />
       </section>
     </main>

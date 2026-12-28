@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarPlus, Link2Off, MessageCircle } from "lucide-react";
+import { ArrowLeft, Banknote, CalendarPlus, Link2Off, MessageCircle } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { shortDay, tutorLinkText, whatsappUrl } from "@/lib/les";
 import { service } from "@/lib/supabase";
@@ -39,6 +39,7 @@ export default async function ProfilTutor({ params }: { params: Promise<{ id: st
       <div className={tools.actions}>
         {active && <Link className="button" href={`/admin/les/kelas/baru?tutor=${id}`}><CalendarPlus size={16} />Jadwalkan kelas</Link>}
         <a className="button secondary" target="_blank" rel="noreferrer" href={whatsappUrl(null, profile)}><MessageCircle size={16} />Bagikan profil</a>
+        <Link className="button secondary" href="/admin/les/gaji"><Banknote size={16} />Honor</Link>
         <Link className="button secondary" href="/admin/les/tutor"><ArrowLeft size={16} />Semua tutor</Link>
       </div>
     </header>

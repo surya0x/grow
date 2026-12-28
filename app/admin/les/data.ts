@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import type { Attendance, LessonStatus } from "@/lib/les";
 import { service } from "@/lib/supabase";
 
@@ -43,11 +44,14 @@ export async function pendingRecaps() {
 }
 
 export type ActiveTutor = { id: string; name: string; subjects: string };
-export async function activeTutors() {
+export const activeTutors = cache(async () => {
   const { data, error } = await service().from("tutors").select("id,name,subjects").eq("active", true).order("name").returns<ActiveTutor[]>();
   if (error) throw error;
   return data;
-}
+});
+
+/** With a single tutor, usually the owner, there is nobody to ask for reports or to pay. */
+export const soloTutor = async () => (await activeTutors()).length === 1;
 
 export type ActiveLearner = { id: string; name: string; level: string };
 export async function activeLearners() {

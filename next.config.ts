@@ -16,7 +16,7 @@ const config: NextConfig = {
       { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
     ] },
     // The address itself is the key to these pages: never leak it, index it or cache it.
-    ...['/laporan/:path*', '/rekap/:path*'].map(source => ({ source, headers: [
+    ...['/laporan/:path*', '/rekap/:path*', '/tryout/:path*'].map(source => ({ source, headers: [
       { key: 'Referrer-Policy', value: 'no-referrer' },
       { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
       { key: 'Cache-Control', value: 'private, no-store' },

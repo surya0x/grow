@@ -32,7 +32,7 @@ function mergePeople(learners: LearnerOverview[], accounts: Student[]): Person[]
       };
     }),
     ...loose.map((account) => ({
-      id: account.id, name: account.name, detail: account.email, account,
+      id: account.id, name: account.name, detail: account.email || "Tautan pribadi", account,
       similar: unlinked.some(({ name }) => similarName(name, account.name)),
     })),
   ].sort((a, b) => a.name.localeCompare(b.name, "id"));

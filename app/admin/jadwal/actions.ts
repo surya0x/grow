@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
+import { ensureTryoutAccount } from "@/lib/share-link";
 import { service } from "@/lib/supabase";
 import { isCycleId, isMonth, parseWib } from "./dates";
 
@@ -20,6 +21,26 @@ const cycleErrors: Record<string, string> = {
   "Package unavailable": "Salah satu paket sudah tidak tersedia. Pilih paket terbit lain.",
 };
 const duplicate = "Murid sudah terdaftar pada siklus lain untuk bulan laporan dan mata pelajaran yang sama.";
+
+/** Gives chosen learners without an account the one their tryouts will belong to. Null when that fails. */
+async function learnerAccounts(chosen: string[], all: boolean) {
+  try {
+    let learners = chosen;
+    if (all) {
+      const { data, error } = await service().from("learners").select("id").eq("active", true).is("user_id", null).returns<{ id: string }[]>();
+      if (error) throw error;
+      learners = data.map(({ id }) => id);
+    }
+    const accounts: string[] = [];
+    for (let from = 0; from < learners.length; from += 10) {
+      accounts.push(...await Promise.all(learners.slice(from, from + 10).map(ensureTryoutAccount)));
+    }
+    return accounts;
+  } catch (error) {
+    console.error("learner_accounts", (error as { message?: string } | null)?.message);
+    return null;
+  }
+}
 
 export async function saveCycle(cycleId: string | null, _previous: string, form: FormData) {
   await requireAdmin();
@@ -43,15 +64,18 @@ export async function saveCycle(cycleId: string | null, _previous: string, form:
   const all = form.get("audience") === "all";
   const add = form.getAll("add");
   const remove = form.getAll("remove");
-  if (!add.every(isCycleId) || !remove.every(isCycleId)) return cycleErrors["Invalid participants"];
-  if (!cycleId && !all && !add.length) return cycleErrors["No eligible participants"];
+  const learners = form.getAll("learner");
+  if (!add.every(isCycleId) || !remove.every(isCycleId) || !learners.every(isCycleId)) return cycleErrors["Invalid participants"];
+  if (!cycleId && !all && !add.length && !learners.length) return cycleErrors["No eligible participants"];
+  const accounts = await learnerAccounts(learners, all);
+  if (!accounts) return "Murid les belum bisa ditambahkan ke tryout. Coba lagi.";
 
   const { data, error } = await service().rpc("save_grow_cycle", {
     p_id: cycleId, p_name: name, p_report_month: `${month}-01`,
     p_awal_package: awal, p_akhir_package: akhir,
     p_awal_open: awalOpen.toISOString(), p_awal_close: awalClose.toISOString(),
     p_akhir_open: akhirOpen.toISOString(), p_akhir_close: akhirClose.toISOString(),
-    p_all_students: all, p_add: add, p_remove: remove,
+    p_all_students: all, p_add: all ? [] : [...add, ...accounts], p_remove: remove,
   });
   if (error) {
     if (error.code === "23505") return duplicate;
@@ -63,5 +87,5 @@ export async function saveCycle(cycleId: string | null, _previous: string, form:
   revalidatePath("/admin/hasil");
   revalidatePath("/admin/murid");
   revalidatePath("/murid");
-  redirect(`/admin/jadwal?bulan=${month}&siklus=${data}&status=tersimpan#editor`);
+  redirect(`/admin/jadwal?bulan=${month}&siklus=${data}&status=tersimpan#tersimpan`);
 }

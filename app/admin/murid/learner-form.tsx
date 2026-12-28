@@ -28,13 +28,13 @@ export function LearnerForm({ learner, account, accounts = [] }: { learner?: Lea
       {account ? <input type="hidden" name="user" value={account.id} />
         : <label className={tools.field}>Akun tryout (opsional)<select name="user" defaultValue={learner?.user_id ?? ""}>
           <option value="">Tidak dihubungkan</option>
-          {accounts.map(({ id, name, email }) => <option key={id} value={id}>{name} · {email}</option>)}
+          {accounts.map(({ id, name, email }) => <option key={id} value={id}>{name} · {email || "tautan pribadi"}</option>)}
         </select></label>}
     </div>
     <label className={tools.check}><input type="checkbox" name="showTryout" defaultChecked={learner?.show_tryout ?? true} />Sertakan nilai tryout di rekap orang tua</label>
     {learner && <>
       <label className={tools.check}><input type="checkbox" name="active" defaultChecked={learner.active} />Murid aktif</label>
-      <p className="muted">Mengganti nomor WhatsApp orang tua mematikan tautan rekap yang sudah dikirim. Harga dan jumlah pertemuan baru berlaku untuk paket berikutnya bila paket sekarang sudah terpakai atau ditagih.</p>
+      <p className="muted">Mengganti nomor WhatsApp orang tua mematikan tautan rekap dan tryout yang sudah dikirim. Mengganti akun tryout atau menonaktifkan murid mematikan tautan tryoutnya. Harga dan jumlah pertemuan baru berlaku untuk paket berikutnya bila paket sekarang sudah terpakai atau ditagih.</p>
     </>}
   </ActionForm>;
 }

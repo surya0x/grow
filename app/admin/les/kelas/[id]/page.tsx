@@ -9,7 +9,7 @@ import { service } from "@/lib/supabase";
 import tools from "../../../admin-tools.module.css";
 import { isCycleId as isId } from "../../../jadwal/dates";
 import { cancelLesson, createTutorLink, reopenLesson, reportLesson } from "../../actions";
-import { activeLearners, activeTutors, lessonFields, type LessonRow } from "../../data";
+import { activeLearners, activeTutors, lessonFields, soloTutor, type LessonRow } from "../../data";
 import { ActionForm, ConfirmButton, ShareLink } from "../../forms";
 import styles from "../../les.module.css";
 import { Reminders } from "../../lesson-row";
@@ -19,9 +19,9 @@ import { lessonValues } from "../lesson-values";
 export const metadata: Metadata = { title: "Detail kelas" };
 
 async function EditLesson({ lesson, following }: { lesson: LessonRow; following: number }) {
-  const [tutors, learners] = await Promise.all([activeTutors(), activeLearners()]);
+  const [current, learners] = await Promise.all([activeTutors(), activeLearners()]);
   // Whoever is already in the class stays selectable, even after leaving Grow.
-  if (!tutors.some(({ id }) => id === lesson.tutor.id)) tutors.unshift({ ...lesson.tutor, subjects: "nonaktif" });
+  const tutors = current.some(({ id }) => id === lesson.tutor.id) ? current : [{ ...lesson.tutor, subjects: "nonaktif" }, ...current];
   const own = lesson.lesson_learners.map(({ learner }) => learner);
   const members = new Set(own.map(({ id }) => id));
   const active = new Map(learners.map((learner) => [learner.id, learner]));
@@ -59,6 +59,7 @@ export default async function DetailKelas({ params }: { params: Promise<{ id: st
   const position = series.findIndex((row) => row.id === id);
   const following = series.slice(position + 1).filter(({ status }) => status === "scheduled").length;
 
+  const solo = await soloTutor();
   const scheduled = lesson.status === "scheduled";
   const started = new Date(lesson.starts_at) <= new Date();
   const learners = lesson.lesson_learners
@@ -89,7 +90,7 @@ export default async function DetailKelas({ params }: { params: Promise<{ id: st
       </span>}
     </div>
     {lesson.status === "cancelled" && <p className="notice">Sesi ini dibatalkan. Kuota murid tidak berkurang dan waktunya bisa dipakai lagi.</p>}
-    {lesson.status !== "cancelled" && !(scheduled && !started) && <div className={scheduled ? styles.split : undefined}>
+    {lesson.status !== "cancelled" && !(scheduled && !started) && <div className={scheduled && !solo ? styles.split : undefined}>
       <section className="card stack">
         <h2>Laporan belajar</h2>
         <ActionForm key={lesson.status} action={reportLesson.bind(null, id, !scheduled)} submit={scheduled ? "Simpan laporan" : "Perbarui catatan"}>
@@ -100,7 +101,7 @@ export default async function DetailKelas({ params }: { params: Promise<{ id: st
           <RotateCcw size={15} />Perbaiki kehadiran
         </ConfirmButton>}
       </section>
-      {scheduled && <section className="card stack">
+      {scheduled && !solo && <section className="card stack">
         <h2>Minta laporan tutor</h2>
         <ShareLink action={createTutorLink.bind(null, lesson.tutor.id)} phone={lesson.tutor.phone}
           message={tutorLinkText(lesson.tutor.name, 1, "{url}")}

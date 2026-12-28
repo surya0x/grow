@@ -1,5 +1,6 @@
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { isAdmin } from '@/lib/auth';
+import { isAdmin, LINK_COOKIE } from '@/lib/auth';
 import { session } from '@/lib/supabase';
 
 export async function GET(request: Request) {
@@ -13,5 +14,7 @@ export async function GET(request: Request) {
     await auth.signOut({ scope: 'local' });
     redirect('/masuk?status=account');
   }
+  // The account just chosen wins over a personal link opened earlier.
+  (await cookies()).delete(LINK_COOKIE);
   redirect('/murid');
 }

@@ -1,6 +1,8 @@
 'use server';
 
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { LINK_COOKIE } from '@/lib/auth';
 import { session } from '@/lib/supabase';
 
 export async function signInGoogle() {
@@ -23,5 +25,6 @@ export async function signInGoogle() {
 export async function signOut() {
   const { error } = await (await session()).auth.signOut({ scope: 'local' });
   if (error) throw new Error('Tidak dapat mengakhiri sesi. Coba lagi.');
+  (await cookies()).delete(LINK_COOKIE);
   redirect('/');
 }

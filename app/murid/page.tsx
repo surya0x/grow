@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { startCycleAttempt } from "@/app/murid/tryout/actions";
-import { requireStudent } from "@/lib/auth";
+import { canSeeResult, requireStudent } from "@/lib/auth";
 import {
   COMPARISON_REQUIREMENT, compareCycle, comparisonChange, comparisonScore, dateLabel, monthLabel, noWeakTopics, PHASE_LABELS,
   score, summarize, topicHeading, topicReviewLabel,
@@ -26,12 +26,14 @@ type Lesson = { id: string; subject: string; tutor: string; starts_at: string; e
 
 const PHASES = ["awal", "akhir"] as const;
 
-function PhaseCard({ cycle, phase, pack, active, now }: {
+function PhaseCard({ cycle, phase, pack, active, now, graded }: {
   cycle: AssignedCycle;
   phase: CyclePhase;
   pack?: Package;
   active?: ActiveAttempt;
   now: number;
+  /** False while a finished tryout waits for an admin to release its score. */
+  graded: boolean;
 }) {
   const label = PHASE_LABELS[phase];
   const opens = cycle[`${phase}_open`];
@@ -56,7 +58,8 @@ function PhaseCard({ cycle, phase, pack, active, now }: {
       </dl>
       {!attemptId && remainingMs > 0 && <OpeningCountdown key={remainingMs} remainingMs={remainingMs} />}
       {attemptId ? (
-        finishedAt ? (
+        finishedAt && !graded ? <p className="muted">Sudah dikumpulkan. Nilainya muncul setelah diperiksa Grow.</p>
+        : finishedAt ? (
           <Link className="button secondary" href={`/murid/hasil/${attemptId}`}>Lihat hasil {label}</Link>
         ) : (
           <>
@@ -123,7 +126,7 @@ export default async function StudentDashboard({ searchParams }: { searchParams:
     for (const phase of PHASES) {
       packageIds.add(cycle[`${phase}_package_id`]);
       const id = cycle[`${phase}_attempt_id`];
-      if (id && cycle[`${phase}_finished_at`]) finishedIds.push(id);
+      if (id && cycle[`${phase}_finished_at`] && canSeeResult(user, id)) finishedIds.push(id);
     }
   }
   const [packages, finished] = await Promise.all([
@@ -151,8 +154,8 @@ export default async function StudentDashboard({ searchParams }: { searchParams:
     <main className={`shell stack ${styles.dashboard}`}>
       <header className={`${styles.welcome} motion-enter`}>
         <p className="eyebrow">RUANG MURID</p>
-        <h1>{upcoming.length > 0 ? "Belajar saya" : "Tryout saya"}</h1>
-        <p>{user.email}</p>
+        <h1>{user.link ? `Halo, ${user.link.name}` : upcoming.length > 0 ? "Belajar saya" : "Tryout saya"}</h1>
+        {user.email && <p>{user.email}</p>}
         <div className={styles.shortcuts}>
           {active.data[0] && <Link className="button" href={`/murid/tryout/${active.data[0].id}`}>Lanjutkan tryout <ArrowRight size={16}/></Link>}
           <a href="#riwayat"><History size={16}/>Riwayat dan hasil ({history.count ?? 0})</a>
@@ -180,7 +183,7 @@ export default async function StudentDashboard({ searchParams }: { searchParams:
         {cycles.length === 0 && <div className={styles.empty}>
           <CalendarRange size={42} strokeWidth={1.45}/>
           <h3>Belum ada jadwal</h3>
-          <p>Jadwal akan muncul setelah pengajar menambahkanmu ke tryout. Pastikan email di atas sama dengan yang kamu berikan ke Grow.</p>
+          <p>Jadwal akan muncul setelah pengajar menambahkanmu ke tryout.{!user.link && " Pastikan email di atas sama dengan yang kamu berikan ke Grow."}</p>
         </div>}
         {cycles.map((cycle) => {
           const awal = cycle.awal_attempt_id ? resultById.get(cycle.awal_attempt_id) : undefined;
@@ -197,7 +200,7 @@ export default async function StudentDashboard({ searchParams }: { searchParams:
               <div className={styles.phases}>
                 {PHASES.map((phase) => {
                   const id = cycle[`${phase}_attempt_id`];
-                  return <PhaseCard key={phase} cycle={cycle} phase={phase} pack={packageById.get(cycle[`${phase}_package_id`])} active={id ? activeById.get(id) : undefined} now={now} />;
+                  return <PhaseCard key={phase} cycle={cycle} phase={phase} pack={packageById.get(cycle[`${phase}_package_id`])} active={id ? activeById.get(id) : undefined} now={now} graded={!id || canSeeResult(user, id)} />;
                 })}
               </div>
               {summary && <section className={styles.review} aria-labelledby={`${cycle.id}-hasil`}>
@@ -245,7 +248,9 @@ export default async function StudentDashboard({ searchParams }: { searchParams:
             {history.data.map(entry => <li key={entry.id}>
               <Link href={`/murid/hasil/${entry.id}`}>
                 <div><strong>{entry.title}</strong><p>{entry.phase ? PHASE_LABELS[entry.phase] : entry.subject} · {dateLabel(entry.finished_at)}</p></div>
-                <span>{score({ correct: entry.correct_count, total: entry.question_count })} <small>/ 100</small></span>
+                {canSeeResult(user, entry.id)
+                  ? <span>{score({ correct: entry.correct_count, total: entry.question_count })} <small>/ 100</small></span>
+                  : <p>Sedang diperiksa</p>}
                 <ArrowRight size={18} aria-label="Lihat hasil"/>
               </Link>
             </li>)}

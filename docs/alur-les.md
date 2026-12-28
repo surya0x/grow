@@ -56,6 +56,18 @@ Kelas yang dijadwalkan berulang bisa diubah atau dibatalkan untuk satu sesi, ata
 - Tutor melihat sampai tiga topik yang perlu dilatih dari tryout terakhir di tautan laporannya, tanpa nilai.
 - Murid yang akunnya terhubung melihat lima kelas les berikutnya di dasbor tryoutnya.
 
+## Tryout tanpa login
+
+- Peserta dipilih dari semua murid les di **Jadwal tryout**, tanpa harus masuk dengan Google dulu. Setelah jadwal disimpan, halaman yang sama menampilkan tombol **Kirim tautan** untuk tiap murid. Tautan juga ada di profil murid.
+- Murid membuka `/tryout/…`, menekan **Masuk**, lalu mengerjakan seperti biasa. Sesinya bertahan 24 jam di perangkat itu; setelahnya cukup buka tautan yang sama. Satu tautan berlaku 180 hari, untuk Tryout Awal dan Akhir.
+- Karena tautan biasanya ada di WhatsApp orang tua, nilai dan PDF di sana baru terbuka setelah rekapnya disetujui. Murid yang masuk dengan Google tetap langsung melihat nilainya.
+- Mengirim lagi tidak mematikan tautan lama, supaya murid tidak terputus di tengah ujian. Semua tautan tryout mati lewat **Matikan tautan**, saat nomor WhatsApp orang tua diganti, saat akun tryout murid diganti, atau saat murid dinonaktifkan. Mengaktifkan murid lagi tidak menghidupkan tautan lama.
+- Hasil tetap tersimpan pada akun. Murid tanpa akun Google mendapat akun pengganti beralamat `@tautan.grow.invalid` yang tidak bisa dipakai login.
+
+## Satu tutor
+
+Selama hanya ada satu tutor aktif, menu **Honor tutor**, permintaan laporan, dan pilihan tutor disembunyikan. Semuanya muncul lagi saat ada tutor kedua. Honor tetap bisa dibuka dari profil tutor.
+
 ## Persetujuan rekap
 
 - Laporan tutor dan nilai tryout masuk draf. Orang tua hanya melihat salinan yang disetujui admin di **Murid → Periksa rekap**. Daftar yang menunggu ada di **Hari ini**.

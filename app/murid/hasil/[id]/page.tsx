@@ -1,20 +1,32 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireStudent } from "@/lib/auth";
+import { canSeeResult, requireStudent } from "@/lib/auth";
 import {
   COMPARISON_REQUIREMENT, comparisonChange, comparisonScore, countStatuses, dateLabel, noWeakTopics, PHASE_LABELS,
   summarize, topicHeading, topicReviewLabel,
 } from "@/lib/results";
 import { loadResult } from "@/lib/result-store";
 import styles from "./results.module.css";
-import { ArrowLeft, BookOpen, Download } from "lucide-react";
+import { ArrowLeft, BookOpen, CircleCheckBig, Download } from "lucide-react";
 
 export default async function ResultPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireStudent();
   const { id } = await params;
   const result = await loadResult(user.id, id);
   if (!result) notFound();
-  const { attempt, comparison } = result;
+  const { attempt } = result;
+  if (!canSeeResult(user, attempt.id)) return (
+    <main className={`shell stack ${styles.result}`}>
+      <section className={`card stack ${styles.report}`} aria-labelledby="judul-hasil">
+        <p className="eyebrow">{attempt.subject}{attempt.phase && ` · ${PHASE_LABELS[attempt.phase]}`}</p>
+        <h1 id="judul-hasil"><CircleCheckBig size={28} style={{ verticalAlign: "-4px" }} /> Tryout sudah dikumpulkan</h1>
+        <p>{attempt.title}, selesai {dateLabel(attempt.finished_at)}.</p>
+        <p className="muted">Grow memeriksa hasilnya dulu. Nilai dan topik yang perlu diulang muncul di sini setelah disetujui.</p>
+        <Link className="button" style={{ justifySelf: "start" }} href="/murid"><ArrowLeft size={17}/>Kembali ke dasbor</Link>
+      </section>
+    </main>
+  );
+  const comparison = result.other && !canSeeResult(user, result.other) ? null : result.comparison;
 
   const summary = summarize(attempt.result);
   const counts = countStatuses(attempt.result);
